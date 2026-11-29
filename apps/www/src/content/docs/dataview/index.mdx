@@ -79,6 +79,10 @@ const tableColumns: DataViewListColumn<Person>[] = [
 
 The split is what lets one set of filters, sorts, and toggles drive every renderer. Declare capability once on the root; declare presentation per renderer.
 
+### Filter values
+
+A filter with no value shows its chip and filters no rows. A `multiselect` filter has no value while no option is picked, and the query sent in server mode leaves it out.
+
 ### Filter operations
 
 A filter chip offers every operation of its `filterType`. Set `filterOperations` on the field to control that list. It goes straight to the chip's `operations` prop.

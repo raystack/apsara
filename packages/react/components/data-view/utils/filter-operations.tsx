@@ -79,15 +79,16 @@ export const filterOperationsMap: FilterFunctionsMap = {
       return String(row.getValue(columnId)) !== String(filterValue.value);
     }
   },
+  // The chip shows a value that is not an array as no option picked.
   multiselect: {
     in: (row, columnId, filterValue: FilterValue) => {
-      if (!Array.isArray(filterValue.value)) return false;
+      if (!Array.isArray(filterValue.value)) return true;
       return filterValue.value
         .map(value => (value === EmptyFilterValue ? '' : String(value)))
         .includes(String(row.getValue(columnId)));
     },
     notin: (row, columnId, filterValue: FilterValue) => {
-      if (!Array.isArray(filterValue.value)) return false;
+      if (!Array.isArray(filterValue.value)) return true;
       return !filterValue.value
         .map(value => (value === EmptyFilterValue ? '' : String(value)))
         .includes(String(row.getValue(columnId)));

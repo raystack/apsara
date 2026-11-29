@@ -27,14 +27,16 @@ import {
 } from './filter-operations';
 import { orderBucketKeys } from './order-bucket-keys';
 
+const hasFilterValue = (value: DataViewFilterValue) =>
+  value !== '' && !(Array.isArray(value) && value.length === 0);
+
 export function queryToTableState(query: InternalQuery): Partial<TableState> {
   const columnFilters =
     query.filters
       ?.filter(data => {
         if (data._type === FilterType.date)
           return toDayKey(data.value) !== null;
-        if (data.value !== '') return true;
-        return false;
+        return hasFilterValue(data.value);
       })
       ?.map(data => {
         const valueObject =
@@ -169,7 +171,9 @@ const generateFilterMap = (
 ): Map<string, DataViewFilterValue> => {
   return new Map(
     filters
-      ?.filter(data => data._type === FilterType.select || data.value !== '')
+      ?.filter(
+        data => data._type === FilterType.select || hasFilterValue(data.value)
+      )
       .map(({ name, operator, value }) => [`${name}-${operator}`, value])
   );
 };
@@ -271,8 +275,7 @@ export function transformToDataViewQuery(query: InternalQuery): DataViewQuery {
         if (data._type === FilterType.select) return true;
         if (data._type === FilterType.date)
           return toDayKey(data.value) !== null;
-        if (data.value !== '') return true;
-        return false;
+        return hasFilterValue(data.value);
       })
       ?.map(data => ({
         name: data.name,

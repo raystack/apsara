@@ -218,3 +218,26 @@ describe('date filter with no value', () => {
     expect(transformToDataViewQuery(query).filters).toEqual([]);
   });
 });
+
+describe('multiselect filter with no option picked', () => {
+  // `_type` is left out, as in a filter read from the `query` prop.
+  const query = {
+    filters: [{ name: 'status', operator: 'in', value: [] }]
+  } as never;
+
+  it('is dropped from the table state', () => {
+    expect(queryToTableState(query).columnFilters).toEqual([]);
+  });
+
+  it('is dropped from the emitted query', () => {
+    expect(transformToDataViewQuery(query).filters).toEqual([]);
+  });
+
+  it('keeps every row when the value is not an array', () => {
+    const row = { getValue: () => 'inactive' } as never;
+    for (const operator of ['in', 'notin'] as const) {
+      const filterFn = getFilterFn('multiselect', operator);
+      expect(filterFn(row, 'status', { value: 'active' }, vi.fn())).toBe(true);
+    }
+  });
+});

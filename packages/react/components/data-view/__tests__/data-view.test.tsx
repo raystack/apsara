@@ -1096,6 +1096,58 @@ describe('DataView', () => {
       ).toHaveLength(2);
     });
 
+    it('keeps every row while a multiselect filter has no option picked', async () => {
+      const user = userEvent.setup();
+      const onQueryChange = vi.fn();
+      const fields = mockFields.map(field =>
+        field.accessorKey === 'status'
+          ? {
+              ...field,
+              filterType: 'multiselect' as const,
+              filterOptions: [
+                { label: 'Active', value: 'active' },
+                { label: 'Inactive', value: 'inactive' }
+              ]
+            }
+          : field
+      );
+      render(
+        <DataView
+          data={mockData}
+          fields={fields}
+          defaultSort={defaultSort}
+          onQueryChange={onQueryChange}
+        >
+          <DataView.Filters />
+          <DataView.List variant='table' columns={mockColumns} />
+        </DataView>
+      );
+      const toggleActive = async () => {
+        const option = await screen.findByRole('option', { name: 'Active' });
+        fireEvent.pointerDown(option);
+        fireEvent.click(option);
+        await act(async () => {
+          await new Promise(resolve => setTimeout(resolve, 0));
+        });
+      };
+
+      await user.click(screen.getByRole('button', { name: /filter/i }));
+      await user.click(await screen.findByRole('menuitem', { name: 'Status' }));
+      expect(screen.getByText('Jane Smith')).toBeInTheDocument();
+      expect(onQueryChange).not.toHaveBeenCalled();
+
+      fireEvent.click(getSlot(document.body, 'filter-chip-value') as Element);
+      await toggleActive();
+      expect(screen.queryByText('Jane Smith')).not.toBeInTheDocument();
+
+      await toggleActive();
+      expect(screen.getByText('Jane Smith')).toBeInTheDocument();
+      expect(onQueryChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ filters: [] }),
+        expect.anything()
+      );
+    });
+
     it('calls onQueryChange in server mode after query change', async () => {
       const onQueryChange = vi.fn();
       const user = userEvent.setup();
