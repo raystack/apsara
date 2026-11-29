@@ -1,24 +1,21 @@
 'use client';
 
 import {
-  type CalendarPreviewDraftRange,
-  useCalendarPreviewContext
-} from './calendar-preview-context';
-import {
-  type CalendarPreviewValue,
-  monthAnchor
-} from './calendar-preview-root';
+  type CalendarDraftRange,
+  useCalendarContext
+} from './calendar-context';
+import { type CalendarValue, monthAnchor } from './calendar-root';
 import type { Scale, ScaleValue } from './lib/scale';
 
 export interface UseCalendarReturn {
   /** The committed value, or `null`. It has the shape of the root's `value`. */
-  value: CalendarPreviewValue;
+  value: CalendarValue;
   /** Commits a value, or clears it with `null`. Calls `onValueChange`. */
-  setValue: (value: CalendarPreviewValue) => void;
+  setValue: (value: CalendarValue) => void;
   /** The active scale. `.Scales` and `.Scale` change it. */
   scale: Scale;
   /** The range being built, else the committed range, at `selection="range"`. It is never emitted. */
-  draft: CalendarPreviewDraftRange | null;
+  draft: CalendarDraftRange | null;
   /** The period a scale switch holds before a commit. It is never emitted. */
   scaleDraft: ScaleValue | null;
   /** The first month the grid shows. */
@@ -39,7 +36,7 @@ export function useCalendar(): UseCalendarReturn {
     month,
     setMonth,
     isDateUnavailable
-  } = useCalendarPreviewContext('useCalendar');
+  } = useCalendarContext('useCalendar');
 
   return {
     value,
