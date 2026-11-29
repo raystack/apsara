@@ -1,3 +1,14 @@
+/* Renderers keep `height: 100%`. Here they shrink into the height the toolbar
+   leaves, because a scroll container has no minimum height. In a sized wrapper
+   of your own they still fill it. */
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
 /* Toolbar */
 .toolbar {
   padding: var(--rs-space-3) var(--rs-space-7) var(--rs-space-3)
