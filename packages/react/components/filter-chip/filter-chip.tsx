@@ -13,12 +13,12 @@ import {
   useState
 } from 'react';
 import {
-  CalendarPreview,
-  type CalendarPreviewChangeReason,
-  type CalendarPreviewContentProps,
-  type CalendarPreviewInputProps,
-  type CalendarPreviewProps
-} from '~/components/calendar-preview';
+  Calendar,
+  type CalendarChangeReason,
+  type CalendarContentProps,
+  type CalendarInputProps,
+  type CalendarProps
+} from '~/components/calendar';
 import { XIcon } from '~/icons';
 import {
   type ChangeDetails,
@@ -47,6 +47,7 @@ import { Operation } from './filter-chip-operation';
 
 const chip = cva(styles.chip, {
   variants: {
+    /** Visual style of the chip. */
     variant: {
       outline: styles['variant-outline'],
       text: null
@@ -61,7 +62,7 @@ export type FilterChipValue = FilterValueType | FilterValueType[] | Date;
 
 export type FilterChipChangeReason =
   | SelectChangeEventDetails['reason']
-  | CalendarPreviewChangeReason
+  | CalendarChangeReason
   | 'none';
 
 export type FilterChipChangeDetails = ChangeDetails<
@@ -73,7 +74,6 @@ export type FilterChipOperationChangeDetails = ChangeDetails<
   SelectChangeEventDetails['reason'] | 'none'
 >;
 
-/* The message `DatePicker` reports, so `onValidityChange` reads the same. */
 const INVALID_DATE = 'Invalid date';
 
 /* The empty option of a select carries this operator, which no list has. */
@@ -109,11 +109,11 @@ const toNumberText = (value: FilterChipValue): string => {
 };
 
 /**
- * The `CalendarPreview` props that consumers may forward to the chip's
+ * The `Calendar` props that consumers may forward to the chip's
  * calendar via `calendarProps`. `FilterChip` owns the value and the parts.
  */
 export type FilterChipCalendarProps = Pick<
-  CalendarPreviewProps,
+  CalendarProps,
   | 'timeZone'
   | 'minDate'
   | 'maxDate'
@@ -122,12 +122,12 @@ export type FilterChipCalendarProps = Pick<
   | 'defaultMonth'
   | 'today'
 > & {
-  /** Formats the selected date for the input. */
+  /** Formats the selected date for the input. The chip calls it with a `Date` and the `timeZone`. */
   formatValue?: (date: Date, timeZone?: string) => string;
-  /** Props for the chip's date input and its popup. */
+  /** Props for the chip's date input and its popup. `input.disabled` and `input.readOnly` also apply to the calendar. */
   slotProps?: {
-    input?: Omit<CalendarPreviewInputProps, 'field'>;
-    popover?: Omit<CalendarPreviewContentProps, 'children'>;
+    input?: Omit<CalendarInputProps, 'field'>;
+    popover?: Omit<CalendarContentProps, 'children'>;
   };
   /**
    * Shows the calendar icon in the date input.
@@ -143,8 +143,18 @@ export type FilterChipOperations =
 export interface FilterChipProps
   extends Omit<ComponentProps<'div'>, 'defaultValue'>,
     VariantProps<typeof chip> {
+  /** Label of the filter. It also names the chip and its remove button for screen readers. */
   label: string;
+  /**
+   * The value (controlled). `multiselect` takes an array. `date` takes a
+   * `Date`, or a string or epoch number that the chip parses. `number` shows a
+   * value that is not a number as empty.
+   */
   value?: FilterChipValue;
+  /**
+   * The value on the first render (uncontrolled). Takes the same types as `value`.
+   * @default ""
+   */
   defaultValue?: FilterChipValue;
   /**
    * Active operation, by its `value`. A value the list does not have shows as
@@ -158,34 +168,50 @@ export interface FilterChipProps
    * @default the first entry of `operations`
    */
   defaultOperation?: string;
+  /** Called when the remove button is clicked. The chip shows the button only when this is set. */
   onRemove?: () => void;
+  /**
+   * Input type of the chip's value control.
+   * @default "string"
+   */
   columnType?: FilterTypes;
+  /** Options of a `select` or `multiselect` chip. */
   options?: FilterSelectOption[];
+  /**
+   * Called when the value changes, with the active operation in
+   * `details.operation`. A `select` or `multiselect` chip reports the option's
+   * `value` with its type kept. A `number` chip reports a `number`, reports
+   * `""`, `"-"`, `"."`, and `"-."` as typed, and ignores other text.
+   */
   onValueChange?: (
     value: FilterChipValue,
     details: FilterChipChangeDetails
   ) => void;
+  /** Called when the operation changes. */
   onOperationChange?: (
     operation: string,
     details: FilterChipOperationChangeDetails
   ) => void;
+  /** Icon shown before the label. */
   leadingIcon?: ReactNode;
   /**
    * Operations the chip offers. An array replaces the operations of the
-   * `columnType`, a function receives them and returns the list to use.
+   * `columnType`, a function receives them and returns the list to use. An
+   * empty result falls back to the operations of the `columnType`.
    * Without it the chip keeps whatever `operation` carries.
    * @default the operations of the `columnType`
    */
   operations?: FilterChipOperations;
+  /** Props for the `Select` of a `select` or `multiselect` chip. */
   selectProps?: BaseSelectProps;
-  /** Props forwarded to the `CalendarPreview` for `columnType="date"`. */
+  /** Props forwarded to the `Calendar` for `columnType="date"`. */
   calendarProps?: FilterChipCalendarProps;
 }
 
 /**
  * A compact, removable filter pill that pairs a label and operator with a
  * value control chosen by `columnType`: a `Select` (`select`/`multiselect`),
- * a `CalendarPreview` (`date`), or a text `Input` (`string`/`number`). The value
+ * a `Calendar` (`date`), or a text `Input` (`string`/`number`). The value
  * control sizes to its content so the chip hugs the active filter. Emits
  * `onValueChange`/`onOperationChange` and renders a remove button when
  * `onRemove` is provided.
@@ -398,7 +424,7 @@ export const FilterChip = ({
             className={styles.dateFieldWrapper}
             data-slot='filter-chip-value'
           >
-            <CalendarPreview
+            <Calendar
               {...calendarRest}
               formatValue={
                 formatDate &&
@@ -418,8 +444,8 @@ export const FilterChip = ({
               open={dateOpen}
               onOpenChange={setDateOpen}
             >
-              <CalendarPreview.Trigger>
-                <CalendarPreview.Input
+              <Calendar.Trigger>
+                <Calendar.Input
                   trailingIcon={showCalendarIcon ? undefined : null}
                   {...inputProps}
                   classNames={{
@@ -433,11 +459,11 @@ export const FilterChip = ({
                     ...inputProps.errorMessages
                   }}
                 />
-              </CalendarPreview.Trigger>
-              <CalendarPreview.Content {...dateSlotProps?.popover}>
-                <CalendarPreview.Days />
-              </CalendarPreview.Content>
-            </CalendarPreview>
+              </Calendar.Trigger>
+              <Calendar.Content {...dateSlotProps?.popover}>
+                <Calendar.Days />
+              </Calendar.Content>
+            </Calendar>
           </div>
         );
       default:
