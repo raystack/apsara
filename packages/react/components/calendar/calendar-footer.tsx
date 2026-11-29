@@ -6,7 +6,18 @@ import { Flex } from '../flex';
 import { Text } from '../text';
 import styles from './calendar.module.css';
 
-export type CalendarFooterProps = ComponentProps<typeof Flex>;
+export interface CalendarFooterProps extends ComponentProps<typeof Flex> {
+  /**
+   * Alignment of the items on the cross axis.
+   * @default "center"
+   */
+  align?: ComponentProps<typeof Flex>['align'];
+  /**
+   * Distribution of the items on the main axis.
+   * @default "center"
+   */
+  justify?: ComponentProps<typeof Flex>['justify'];
+}
 
 export function CalendarFooter({
   className,

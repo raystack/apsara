@@ -155,13 +155,13 @@ Every part renders its own default, so none of this is required. `.Grid` renders
 
 The root. Owns the selected value and the visible month. Also takes `render`, `className` and `ref`.
 
-<auto-type-table path="./props.ts" name="CalendarProps" />
+<auto-type-table name="CalendarProps" />
 
 ### Calendar.Trigger
 
 Anchors the popover and owns opening it. Renders the formatted value, or the placeholder, when given no children.
 
-<auto-type-table path="./props.ts" name="CalendarTriggerProps" />
+<auto-type-table name="CalendarTriggerProps" />
 
 ### Calendar.Content
 
@@ -171,55 +171,55 @@ The portaled popover surface. Takes `Popover.Content` props — `side`, `align`,
 
 The typeable date field.
 
-<auto-type-table path="./props.ts" name="CalendarInputProps" />
+<auto-type-table name="CalendarInputProps" />
 
 ### Calendar.Body
 
 The popup body: label, input, scale switcher and the view for the active scale.
 
-<auto-type-table path="./props.ts" name="CalendarBodyProps" />
+<auto-type-table name="CalendarBodyProps" />
 
 ### Calendar.Days
 
 The day view — a header and a grid.
 
-<auto-type-table path="./props.ts" name="CalendarDaysProps" />
+<auto-type-table name="CalendarDaysProps" />
 
 ### Calendar.Grid
 
 The day grid. Layout and per-day data live here rather than on the root.
 
-<auto-type-table path="./props.ts" name="CalendarGridProps" />
+<auto-type-table name="CalendarGridProps" />
 
 ### Calendar.Header
 
 The row above the grid. Composes `.Caption`, `.Reset`, `.PrevMonth` and `.NextMonth` when given no children.
 
-<auto-type-table path="./props.ts" name="CalendarHeaderProps" />
+<auto-type-table name="CalendarHeaderProps" />
 
 ### Calendar.Caption
 
 The month label above the grid, and optionally the trigger for the month and year scroller.
 
-<auto-type-table path="./props.ts" name="CalendarCaptionProps" />
+<auto-type-table name="CalendarCaptionProps" />
 
 ### Calendar.PrevMonth / Calendar.NextMonth
 
 Step the view one month.
 
-<auto-type-table path="./props.ts" name="CalendarNavProps" />
+<auto-type-table name="CalendarNavProps" />
 
 ### Calendar.Reset
 
 Restores `defaultDate`, reporting `reason: 'reset'`. Carries `data-restored` while there is nothing to restore.
 
-<auto-type-table path="./props.ts" name="CalendarResetProps" />
+<auto-type-table name="CalendarResetProps" />
 
 ### Calendar.Scales / Calendar.Scale
 
 The scale switcher, built on Apsara `Tabs`. Renders nothing when only one scale is offered. `.Scale` is only needed to relabel or reorder.
 
-<auto-type-table path="./props.ts" name="CalendarScaleProps" />
+<auto-type-table name="CalendarScaleProps" />
 
 ### Calendar.Panel
 
@@ -237,7 +237,7 @@ The field label above the input, and the rule between the switcher and the view.
 
 The row below the calendar. A bare string is wrapped in `Text`; anything else renders as given.
 
-<auto-type-table path="./props.ts" name="CalendarFooterProps" />
+<auto-type-table name="CalendarFooterProps" />
 
 ### useCalendar
 
@@ -250,11 +250,11 @@ const { value, setValue, scale, draft, scaleDraft, month, setMonth, isDateUnavai
   useCalendar()
 ```
 
-<auto-type-table path="./props.ts" name="UseCalendarReturn" />
+<auto-type-table name="UseCalendarReturn" />
 
 #### details (onValueChange)
 
-<auto-type-table path="./props.ts" name="CalendarChangeDetails" />
+<auto-type-table name="CalendarChangeDetails" />
 
 ## Behaviour
 

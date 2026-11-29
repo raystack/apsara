@@ -13,7 +13,10 @@ import { CalendarGrid } from './calendar-grid';
 import { CalendarHeader } from './calendar-header';
 
 export interface CalendarDaysProps extends useRender.ComponentProps<'div'> {
-  /** @defaultValue 1 */
+  /**
+   * How many months the grid shows side by side. With more than one, each month has its own caption and navigation.
+   * @default 1
+   */
   numberOfMonths?: number;
 }
 

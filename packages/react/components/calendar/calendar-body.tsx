@@ -11,6 +11,7 @@ import { CalendarScales } from './calendar-scales';
 import { CalendarSeparator } from './calendar-separator';
 
 export interface CalendarBodyProps extends useRender.ComponentProps<'div'> {
+  /** The label above the input. No label renders without it. */
   label?: ReactNode;
   /**
    * Shows the calendar icon in the date input.

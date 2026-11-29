@@ -67,6 +67,7 @@ export function CalendarScales({
 CalendarScales.displayName = 'Calendar.Scales';
 
 export interface CalendarScaleProps extends useRender.ComponentProps<'button'> {
+  /** The scale this button selects. */
   value: Scale;
 }
 

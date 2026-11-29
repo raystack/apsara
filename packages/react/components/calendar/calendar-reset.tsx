@@ -9,7 +9,18 @@ import { useCalendarContext } from './calendar-context';
 import { isRange, isScaleValue } from './calendar-root';
 import { dayKey } from './date-adapter';
 
-export type CalendarResetProps = ComponentProps<typeof IconButton>;
+export interface CalendarResetProps extends ComponentProps<typeof IconButton> {
+  /**
+   * Size of the button.
+   * @default 3
+   */
+  size?: 1 | 2 | 3 | 4;
+  /**
+   * Accessible name of the button.
+   * @default "Reset"
+   */
+  'aria-label'?: string;
+}
 
 /* Unmounting would send focus to `<body>` and drop the nav's `flex: none` child. */
 export function CalendarReset({

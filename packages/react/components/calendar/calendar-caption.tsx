@@ -20,8 +20,20 @@ import {
 } from './date-adapter';
 
 export type CalendarCaptionProps =
-  | ({ dropdown?: false } & useRender.ComponentProps<'span'>)
-  | ({ dropdown: true } & useRender.ComponentProps<'button'>);
+  | ({
+      /**
+       * Whether the caption opens a month and year scroller.
+       * @default false
+       */
+      dropdown?: false;
+    } & useRender.ComponentProps<'span'>)
+  | ({
+      /**
+       * Whether the caption opens a month and year scroller.
+       * @default false
+       */
+      dropdown: true;
+    } & useRender.ComponentProps<'button'>);
 
 export function CalendarCaption(props: CalendarCaptionProps) {
   return props.dropdown ? (
