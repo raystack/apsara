@@ -81,7 +81,9 @@ The split is what lets one set of filters, sorts, and toggles drive every render
 
 ### Filter values
 
-A filter with no value shows its chip and filters no rows. A `multiselect` filter has no value while no option is picked, and the query sent in server mode leaves it out.
+A filter has no value when its value is `''`, `null`, `undefined`, an empty array, a date that cannot be read, or a `multiselect` value that is not an array. Such a filter shows its chip, filters no rows, and is left out of the query sent in server mode. A `multiselect` filter has no value while no option is picked. To filter a `select` on empty cells, give the option the value `EmptyFilterValue`, not `''`.
+
+A `multiselect` filter joins its options with commas into `stringValue`, whatever its `dataType`. A `date` or `multiselect` filter from the `query` prop reads its type from the `fields` of `DataView`, not from the `fields` of a renderer.
 
 ### Filter operations
 

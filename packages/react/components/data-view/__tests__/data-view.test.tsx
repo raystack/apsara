@@ -122,6 +122,19 @@ const mockColumns: DataViewListColumn<TestData>[] = [
   { accessorKey: 'status', cell: ({ getValue }) => getValue() as string }
 ];
 
+const multiselectFields = mockFields.map(field =>
+  field.accessorKey === 'status'
+    ? {
+        ...field,
+        filterType: 'multiselect' as const,
+        filterOptions: [
+          { label: 'Active', value: 'active' },
+          { label: 'Inactive', value: 'inactive' }
+        ]
+      }
+    : field
+);
+
 const defaultSort = { name: 'name', order: 'asc' as const };
 
 describe('DataView', () => {
@@ -1099,22 +1112,10 @@ describe('DataView', () => {
     it('keeps every row while a multiselect filter has no option picked', async () => {
       const user = userEvent.setup();
       const onQueryChange = vi.fn();
-      const fields = mockFields.map(field =>
-        field.accessorKey === 'status'
-          ? {
-              ...field,
-              filterType: 'multiselect' as const,
-              filterOptions: [
-                { label: 'Active', value: 'active' },
-                { label: 'Inactive', value: 'inactive' }
-              ]
-            }
-          : field
-      );
       render(
         <DataView
           data={mockData}
-          fields={fields}
+          fields={multiselectFields}
           defaultSort={defaultSort}
           onQueryChange={onQueryChange}
         >
@@ -1143,6 +1144,29 @@ describe('DataView', () => {
       await toggleActive();
       expect(screen.getByText('Jane Smith')).toBeInTheDocument();
       expect(onQueryChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ filters: [] }),
+        expect.anything()
+      );
+    });
+
+    it('leaves a multiselect value that is not an array out of the server query', () => {
+      const onQueryChange = vi.fn();
+      render(
+        <DataView
+          data={mockData}
+          fields={multiselectFields}
+          defaultSort={defaultSort}
+          mode='server'
+          defaultQuery={{
+            filters: [{ name: 'status', operator: 'in', value: 'active' }]
+          }}
+          onQueryChange={onQueryChange}
+        >
+          <DataView.Filters />
+        </DataView>
+      );
+      expect(getSlot(document.body, 'filter-chip')).toBeInTheDocument();
+      expect(onQueryChange).toHaveBeenCalledWith(
         expect.objectContaining({ filters: [] }),
         expect.anything()
       );

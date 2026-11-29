@@ -5,8 +5,11 @@ import {
   TableState
 } from '@tanstack/table-core';
 
-import { toDayKey, withDateFilterTypes } from '~/shared/date-filters';
-import { dropDisallowedFilters } from '~/shared/filter-operations';
+import { toDayKey } from '~/shared/date-filters';
+import {
+  dropDisallowedFilters,
+  withFilterTypes
+} from '~/shared/filter-operations';
 import { FilterOperatorTypes, FilterType } from '~/types/filters';
 import {
   DataViewField,
@@ -27,24 +30,22 @@ import {
 } from './filter-operations';
 import { orderBucketKeys } from './order-bucket-keys';
 
-const hasFilterValue = (value: DataViewFilterValue) =>
-  value !== '' && !(Array.isArray(value) && value.length === 0);
+const hasFilterValue = ({ _type, value }: InternalFilter) => {
+  if (_type === FilterType.date) return toDayKey(value) !== null;
+  if (value == null || value === '') return false;
+  if (Array.isArray(value)) return value.length > 0;
+  return _type !== FilterType.multiselect;
+};
 
 export function queryToTableState(query: InternalQuery): Partial<TableState> {
   const columnFilters =
-    query.filters
-      ?.filter(data => {
-        if (data._type === FilterType.date)
-          return toDayKey(data.value) !== null;
-        return hasFilterValue(data.value);
-      })
-      ?.map(data => {
-        const valueObject =
-          data._type === FilterType.date
-            ? { date: data.value }
-            : { value: data.value };
-        return { value: valueObject, id: data?.name };
-      }) || [];
+    query.filters?.filter(hasFilterValue)?.map(data => {
+      const valueObject =
+        data._type === FilterType.date
+          ? { date: data.value }
+          : { value: data.value };
+      return { value: valueObject, id: data?.name };
+    }) || [];
 
   const sorting = query.sort?.map(data => ({
     id: data?.name,
@@ -171,9 +172,7 @@ const generateFilterMap = (
 ): Map<string, DataViewFilterValue> => {
   return new Map(
     filters
-      ?.filter(
-        data => data._type === FilterType.select || hasFilterValue(data.value)
-      )
+      ?.filter(hasFilterValue)
       .map(({ name, operator, value }) => [`${name}-${operator}`, value])
   );
 };
@@ -270,27 +269,20 @@ export function transformToDataViewQuery(query: InternalQuery): DataViewQuery {
   );
 
   const sanitizedFilters =
-    filters
-      ?.filter(data => {
-        if (data._type === FilterType.select) return true;
-        if (data._type === FilterType.date)
-          return toDayKey(data.value) !== null;
-        return hasFilterValue(data.value);
+    filters?.filter(hasFilterValue)?.map(data => ({
+      name: data.name,
+      operator: getFilterOperator({
+        operator: data.operator,
+        value: data.value,
+        filterType: data._type
+      }),
+      ...getFilterValue({
+        value: data.value,
+        filterType: data._type,
+        dataType: data._dataType,
+        operator: data.operator
       })
-      ?.map(data => ({
-        name: data.name,
-        operator: getFilterOperator({
-          operator: data.operator,
-          value: data.value,
-          filterType: data._type
-        }),
-        ...getFilterValue({
-          value: data.value,
-          filterType: data._type,
-          dataType: data._dataType,
-          operator: data.operator
-        })
-      })) || [];
+    })) || [];
 
   return {
     ...rest,
@@ -424,7 +416,7 @@ export function getDefaultTableQuery(
     ...internalQuery,
     ...(internalQuery.filters && {
       filters: dropDisallowedFilters(
-        withDateFilterTypes(internalQuery.filters, fields),
+        withFilterTypes(internalQuery.filters, fields),
         fields
       )
     })

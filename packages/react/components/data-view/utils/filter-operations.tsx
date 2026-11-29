@@ -178,8 +178,11 @@ export const getFilterValue = ({
   filterType?: FilterTypes;
   operator?: FilterOperatorTypes | DataViewFilterOperatorTypes;
 }): DataViewFilterValues => {
-  if (dataType === 'boolean') return { boolValue: value as boolean, value };
-  if (dataType === 'number') return { numberValue: value as number, value };
+  // `numberValue` and `boolValue` hold one value, so a multiselect joins its options into `stringValue`.
+  if (filterType !== FilterType.multiselect) {
+    if (dataType === 'boolean') return { boolValue: value as boolean, value };
+    if (dataType === 'number') return { numberValue: value as number, value };
+  }
   return handleStringBasedTypes(filterType, value, operator);
 };
 

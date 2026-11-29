@@ -89,6 +89,16 @@ describe('filter-operations', () => {
       });
       expect(v.numberValue).toBe(42);
     });
+
+    it('joins multiselect options into stringValue for any dataType', () => {
+      const v = getFilterValue({
+        value: [1, 2],
+        dataType: 'number',
+        filterType: 'multiselect',
+        operator: 'in'
+      });
+      expect(v).toEqual({ value: [1, 2], stringValue: '1,2' });
+    });
   });
 
   describe('getDataType', () => {
@@ -239,5 +249,17 @@ describe('multiselect filter with no option picked', () => {
       const filterFn = getFilterFn('multiselect', operator);
       expect(filterFn(row, 'status', { value: 'active' }, vi.fn())).toBe(true);
     }
+  });
+});
+
+describe('select filter with no value', () => {
+  it('is dropped from the emitted query', () => {
+    const query = {
+      filters: [
+        { name: 'status', operator: 'eq', value: '', _type: 'select' },
+        { name: 'team', operator: 'eq', value: null, _type: 'select' }
+      ]
+    } as never;
+    expect(transformToDataViewQuery(query).filters).toEqual([]);
   });
 });
