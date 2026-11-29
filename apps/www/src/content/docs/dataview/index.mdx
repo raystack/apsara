@@ -55,7 +55,7 @@ import {
 </DataView>
 ```
 
-`DataView` renders a flex column that fills the height of its parent. The toolbar takes the height it needs, and the renderer scrolls in the rest. Give the parent a fixed height, or set the height on `DataView` with `className` or `style`.
+`DataView` renders a flex column that fills the height of its parent. The toolbar takes the height it needs, and the renderer scrolls in the rest. Give the parent a fixed height, or set the height on `DataView` with `className` or `style`. Each child of `DataView` is a flex item, so wrap inline content, such as a row of buttons, in an element.
 
 ## Usage
 
@@ -193,7 +193,7 @@ const listFields = fields.map((f) =>
 
 ### Custom renderer
 
-`DataView.Custom` exposes the full context as a render prop. Use it for cards, kanban, gallery, map, or any non-tabular presentation. Wrap fields in `DataView.DisplayAccess` so the single Display Properties toggle reaches them.
+`DataView.Custom` exposes the full context as a render prop. Use it for cards, kanban, gallery, map, or any non-tabular presentation. Wrap fields in `DataView.DisplayAccess` so the single Display Properties toggle reaches them. To scroll in the height below the toolbar, give the element that `DataView.Custom` returns `flex: 1` and `overflow: auto`.
 
 <Demo data={customPreview} />
 

@@ -216,6 +216,10 @@ by the height of the toolbar. See the
 - The toolbar, the renderers and the state parts are children of the root,
   not of your element. CSS selectors and tests that expect them as direct
   children, such as `container.firstChild`, need updating.
+- Each child of the root is a flex item in a column. Inline content placed
+  directly in `DataView`, such as chips that `DataView.Custom` returns,
+  stacks and fills the width, and vertical margins between children do not
+  collapse.
 
 #### Other changes
 

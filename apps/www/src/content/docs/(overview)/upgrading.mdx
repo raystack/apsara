@@ -20,12 +20,20 @@ The toolbar, the renderers and the state parts are children of the root, not of
 your element. Update CSS such as `.page > [data-slot="data-view-toolbar"]`, and
 tests that read `container.firstChild`. Query by `data-slot` instead.
 
-### 2. Move layout styles to the root
+### 2. Check content placed directly in `DataView`
+
+Each child of the root is a flex item in a column. Inline children, such as
+buttons outside `DataView.Toolbar` or chips that `DataView.Custom` returns,
+stack and fill the width. Vertical margins between children do not collapse.
+Wrap such content in an element. To make `DataView.Custom` content scroll below
+the toolbar, give it `flex: 1` and `overflow: auto`.
+
+### 3. Move layout styles to the root
 
 Styles on your element that laid out the parts, such as `gap`, do not reach
-them now. Pass these styles to `DataView` with `className` or `style`. You can
-remove a flex column wrapper or `overflow: hidden` that kept the renderer inside
-the parent.
+them now. Pass these styles to `DataView` with `className` or `style`. On the
+element around `DataView`, you can remove a flex column or `overflow: hidden`
+that kept the renderer inside it.
 
 ## Unreleased: menu search uses Base UI filtering
 
