@@ -825,6 +825,33 @@ describe('Select', () => {
       expect(screen.getByRole('option', { name: 'New York' })).toBeVisible();
     });
 
+    it('renders the children when items is not set', async () => {
+      render(
+        <Select autocomplete virtualized>
+          <Select.Trigger>
+            <Select.Value placeholder={TRIGGER_TEXT} />
+          </Select.Trigger>
+          <Select.Content>
+            <Select.Item value='apple'>Apple</Select.Item>
+          </Select.Content>
+        </Select>
+      );
+      await open();
+      expect(
+        document.querySelector('[data-slot="select-virtual-rows"]')
+      ).toBeNull();
+      expect(screen.getByRole('option', { name: 'Apple' })).toBeVisible();
+    });
+
+    it('gives each row its full label as a title', async () => {
+      render(<VirtualizedSelect />);
+      await open();
+      expect(screen.getAllByRole('option')[0]).toHaveAttribute(
+        'title',
+        'Label 0'
+      );
+    });
+
     it('shows the label of a selected item that is not rendered', () => {
       render(<VirtualizedSelect defaultValue='v900' />);
       expect(screen.getByRole('combobox')).toHaveTextContent('Label 900');

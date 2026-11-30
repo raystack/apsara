@@ -376,6 +376,7 @@ export {
   type SelectGroupProps,
   type SelectItemProps,
   type SelectLabelProps,
+  type SelectOption,
   type SelectProps,
   type SelectSeparatorProps,
   type SelectTriggerProps,

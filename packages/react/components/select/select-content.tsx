@@ -6,14 +6,14 @@ import {
 } from '@base-ui/react';
 import { measureElement, useVirtualizer } from '@tanstack/react-virtual';
 import { cx } from 'class-variance-authority';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type Radius, radiusStyle } from '../../shared/radius';
 import { useThemeInjection } from '../theme/portal';
 import styles from './select.module.css';
 import { SelectItem } from './select-item';
 import { useSelectContext, useSelectOpen } from './select-root';
 
-/* The height of a one-line item at `--rs-scaling: 1`. Rows are measured after render. */
+/* The height of a one-line item at `--rs-scaling: 1`, used until a row is measured. */
 const ESTIMATED_ROW_HEIGHT = 32;
 const OVERSCAN = 8;
 
@@ -22,14 +22,10 @@ function SelectVirtualRows({
 }: {
   scrollElement: HTMLDivElement | null;
 }) {
-  const { options, scrollToIndexRef, scrollToHighlightRef, inputValue, value } =
+  const { labels, scrollToIndexRef, scrollToHighlightRef, inputValue, value } =
     useSelectContext();
   const open = useSelectOpen();
   const filteredItems = ComboboxPrimitive.useFilteredItems<string>();
-  const labels = useMemo(
-    () => new Map(options?.map(option => [option.value, option.label])),
-    [options]
-  );
   /* The rows start after the list padding, which scales with the theme. The
      list has no padding while no item matches. */
   const hasRows = filteredItems.length > 0;
@@ -40,16 +36,23 @@ function SelectVirtualRows({
       Number.parseFloat(getComputedStyle(scrollElement).paddingTop) || 0
     );
   }, [scrollElement, hasRows]);
+  /* Row height depends on `--rs-scaling`, so unmeasured rows use the last
+     measured height. */
+  const rowHeightRef = useRef(ESTIMATED_ROW_HEIGHT);
   const virtualizer = useVirtualizer({
     count: filteredItems.length,
     getScrollElement: () => scrollElement,
-    estimateSize: () => ESTIMATED_ROW_HEIGHT,
+    estimateSize: () => rowHeightRef.current,
     scrollMargin: padding,
+    scrollPaddingStart: padding,
     scrollPaddingEnd: padding,
     /* The closed popup stays mounted but hidden, so its rows measure 0. A
        0 size makes the virtualizer shift the scroll when the popup opens. */
-    measureElement: (element, entry, instance) =>
-      measureElement(element, entry, instance) || ESTIMATED_ROW_HEIGHT,
+    measureElement: (element, entry, instance) => {
+      const size = measureElement(element, entry, instance);
+      if (size) rowHeightRef.current = size;
+      return size || rowHeightRef.current;
+    },
     overscan: OVERSCAN
   });
 
@@ -71,7 +74,8 @@ function SelectVirtualRows({
     virtualizer.scrollToOffset(0);
   }, [inputValue, virtualizer, scrollToHighlightRef]);
 
-  /* Scrolls to the first selected row once each time the popup opens. */
+  /* Base UI does not scroll a virtualized list to the selected item. The
+     scroll runs once per open, so later picks do not move the list. */
   const isReady = open && !!scrollElement;
   const wasReadyRef = useRef(false);
   useEffect(() => {
@@ -82,24 +86,30 @@ function SelectVirtualRows({
     const index = filteredItems.findIndex(item => selected.has(item));
     if (index < 0) return;
     /* The popup is hidden until the next frame and cannot scroll before. */
-    requestAnimationFrame(() =>
+    const frame = requestAnimationFrame(() =>
       virtualizer.scrollToIndex(index, { align: 'auto' })
     );
+    return () => cancelAnimationFrame(frame);
   }, [isReady, value, filteredItems, virtualizer]);
 
   if (!hasRows) return null;
 
   return (
     <div
+      role='presentation'
       className={styles.virtualRows}
       style={{ height: virtualizer.getTotalSize() }}
+      data-slot='select-virtual-rows'
     >
       {virtualizer.getVirtualItems().map(row => {
         const value = filteredItems[row.index];
+        const label = labels.get(value) ?? value;
         return (
           <SelectItem
             key={value}
             value={value}
+            index={row.index}
+            title={label}
             data-index={row.index}
             aria-setsize={filteredItems.length}
             aria-posinset={row.index + 1}
@@ -107,7 +117,7 @@ function SelectVirtualRows({
             className={styles.virtualRow}
             style={{ transform: `translateY(${row.start - padding}px)` }}
           >
-            {labels.get(value) ?? value}
+            {label}
           </SelectItem>
         );
       })}

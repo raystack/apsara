@@ -19,6 +19,8 @@ export interface SelectItemProps extends SelectPrimitive.Item.Props {
   leadingIcon?: ReactNode;
   /** Icon after the item text. Shown only when `children` is a string. */
   trailingIcon?: ReactNode;
+  /** Index of the item in the list. Used only with `autocomplete`. It saves Base UI a DOM lookup. */
+  index?: number;
 }
 
 export function SelectItem({
@@ -28,6 +30,7 @@ export function SelectItem({
   leadingIcon,
   trailingIcon,
   disabled,
+  index,
   ...props
 }: SelectItemProps) {
   const value = String(providedValue);
@@ -104,6 +107,7 @@ export function SelectItem({
   return (
     <ItemPrimitive
       value={value}
+      {...(autocomplete && { index })}
       className={cx(styles.menuitem, className, isHidden && styles.hidden)}
       data-hidden={isHidden || undefined}
       data-slot='select-item'

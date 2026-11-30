@@ -40,7 +40,8 @@ interface SelectContextValue extends CommonProps {
   items: Record<string, ItemType>;
   hasItems?: boolean;
   virtualized?: boolean;
-  options?: SelectOption[];
+  /** Labels of the root `items`, by value. */
+  labels: Map<string, string>;
   scrollToIndexRef: RefObject<((index: number) => void) | null>;
   scrollToHighlightRef: RefObject<boolean>;
 }
@@ -191,12 +192,16 @@ export const SelectRoot = (props: SelectRootProps) => {
     [itemsProp]
   );
   const itemValues = useMemo(() => options?.map(o => o.value), [options]);
-  const itemToStringLabel = useMemo(() => {
-    if (!options) return undefined;
-    const labels = new Map(options.map(o => [o.value, o.label]));
-    return (value: string) => labels.get(value) ?? value;
-  }, [options]);
-  const isVirtualized = !!autocomplete && virtualized;
+  const labels = useMemo(
+    () => new Map(options?.map(o => [o.value, o.label])),
+    [options]
+  );
+  const itemToStringLabel = useMemo(
+    () => (options ? (value: string) => labels.get(value) ?? value : undefined),
+    [options, labels]
+  );
+  /* Virtualized rows come from `items`. Without it, the children render as usual. */
+  const isVirtualized = !!autocomplete && virtualized && !!itemsProp;
   const scrollToIndexRef = useRef<((index: number) => void) | null>(null);
   /* A pick in `multiple` mode clears the search. Base UI then highlights the
      picked item, and the list scrolls to it instead of to the top. */
@@ -305,7 +310,7 @@ export const SelectRoot = (props: SelectRootProps) => {
       items: registeredItems,
       hasItems: !!itemsProp,
       virtualized: isVirtualized,
-      options,
+      labels,
       scrollToIndexRef,
       scrollToHighlightRef
     }),
@@ -320,7 +325,7 @@ export const SelectRoot = (props: SelectRootProps) => {
       registeredItems,
       itemsProp,
       isVirtualized,
-      options
+      labels
     ]
   );
 
@@ -359,8 +364,8 @@ export const SelectRoot = (props: SelectRootProps) => {
           filter={itemsProp && autocompleteMode === 'auto' ? undefined : null}
           items={itemValues}
           itemToStringLabel={itemToStringLabel}
-          virtualized={virtualized}
-          onItemHighlighted={virtualized ? handleItemHighlighted : undefined}
+          virtualized={isVirtualized}
+          onItemHighlighted={isVirtualized ? handleItemHighlighted : undefined}
           loopFocus={false}
           // @ts-ignore @base-ui/react@1.3.0 ComboboxRootProps types `autoHighlight` as `boolean | undefined`, but the runtime accepts `always | input-change`. Remove when upstream types are corrected.
           autoHighlight='always'

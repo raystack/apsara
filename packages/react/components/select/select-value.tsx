@@ -23,18 +23,13 @@ export function SelectValue({
   className,
   ...props
 }: SelectValueProps) {
-  const { value, items, multiple, options } = useSelectContext();
+  const { value, items, multiple, labels } = useSelectContext();
 
   const hasValue = multiple
     ? Array.isArray(value) && value.length > 0
     : !!value;
 
-  /* Virtualized items do not register, so their labels come from `options`. */
-  const labels = useMemo(
-    () => new Map(options?.map(option => [option.value, option.label])),
-    [options]
-  );
-
+  /* Virtualized items do not register, so their labels come from `items`. */
   const getItem = useCallback(
     (v: string): ItemType =>
       items[v]?.value === v

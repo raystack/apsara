@@ -11,3 +11,4 @@ export type {
 export type { SelectRootProps as SelectProps } from './select-root';
 export type { SelectTriggerProps } from './select-trigger';
 export type { SelectValueProps } from './select-value';
+export type { SelectOption } from './types';
