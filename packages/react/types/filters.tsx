@@ -91,9 +91,9 @@ export const filterOperators: FilterOperatorsMap = {
     { value: 'gte', label: 'greater than or equal' }
   ],
   string: [
+    { value: 'contains', label: 'contains' },
     { value: 'eq', label: 'is' },
     { value: 'neq', label: 'is not' },
-    { value: 'contains', label: 'contains' },
     { value: 'starts_with', label: 'starts with' },
     { value: 'ends_with', label: 'ends with' }
   ],
