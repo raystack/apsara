@@ -888,10 +888,11 @@ describe('Select', () => {
       fireEvent.pointerDown(option);
       fireEvent.click(option);
       await flushMicrotasks();
-      await flushMicrotasks();
+      await new Promise(r => requestAnimationFrame(r));
       expect(screen.getByPlaceholderText('Search...')).toHaveValue('');
       expect(scrollTo).toHaveBeenCalled();
-      expect(scrollTo.mock.lastCall?.[0].top).toBeGreaterThan(0);
+      const tops = scrollTo.mock.calls.map(([options]) => options.top);
+      expect(tops).not.toContain(0);
     });
   });
 });

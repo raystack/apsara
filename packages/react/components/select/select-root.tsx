@@ -11,6 +11,7 @@ import {
   RefObject,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState
@@ -206,17 +207,24 @@ export const SelectRoot = (props: SelectRootProps) => {
   /* A pick in `multiple` mode clears the search. Base UI then highlights the
      picked item, and the list scrolls to it instead of to the top. */
   const scrollToHighlightRef = useRef(false);
+  /* After the clear, Base UI highlights the first item and then the picked
+     one. Only the last highlight of the frame scrolls the list. */
+  const highlightFrameRef = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(highlightFrameRef.current), []);
   const handleItemHighlighted = useCallback(
     (
       _value: unknown,
       details: ComboboxPrimitive.Root.HighlightEventDetails
     ) => {
-      if (details.index < 0) return;
-      if (
-        details.reason === 'keyboard' ||
-        (details.reason === 'none' && scrollToHighlightRef.current)
-      ) {
-        scrollToIndexRef.current?.(details.index);
+      const { index, reason } = details;
+      if (index < 0) return;
+      if (reason === 'keyboard') {
+        scrollToIndexRef.current?.(index);
+      } else if (reason === 'none' && scrollToHighlightRef.current) {
+        cancelAnimationFrame(highlightFrameRef.current);
+        highlightFrameRef.current = requestAnimationFrame(() =>
+          scrollToIndexRef.current?.(index)
+        );
       }
     },
     []
