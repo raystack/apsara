@@ -20,6 +20,12 @@ export interface FilterValue {
   // dateRange?: DateRange;
 }
 
+/** Tests one value of a row against a filter. */
+export type FilterPredicate = (
+  value: unknown,
+  filterValue: FilterValue
+) => boolean;
+
 export type FilterOperation = {
   value: string;
   label: string;
