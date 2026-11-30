@@ -212,7 +212,7 @@ export interface FilterChipProps
    */
   operations?: FilterChipOperations;
   /** Props for the `Select` of a `select` or `multiselect` chip. */
-  selectProps?: Omit<BaseSelectProps, 'items'>;
+  selectProps?: BaseSelectProps;
   /** Props forwarded to the `CalendarPreview` for `columnType="date"`. */
   calendarProps?: FilterChipCalendarProps;
   /** Props for the popups of the operation and value dropdowns, for example a `className` that sets the width. */
@@ -411,8 +411,8 @@ export const FilterChip = ({
               ? { multiple: true, value: selectedValues }
               : { multiple: false, value: filterValue.toString() })}
             onValueChange={handleSelectValueChange}
-            {...selectProps}
             items={selectItems}
+            {...selectProps}
           >
             <Select.Trigger
               iconProps={{
