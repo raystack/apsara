@@ -11,7 +11,7 @@ import { type Radius, radiusStyle } from '../../shared/radius';
 import { useThemeInjection } from '../theme/portal';
 import styles from './select.module.css';
 import { SelectItem } from './select-item';
-import { useSelectContext } from './select-root';
+import { useSelectContext, useSelectOpen } from './select-root';
 
 /* The height of a one-line item at `--rs-scaling: 1`. Rows are measured after render. */
 const ESTIMATED_ROW_HEIGHT = 32;
@@ -22,8 +22,9 @@ function SelectVirtualRows({
 }: {
   scrollElement: HTMLDivElement | null;
 }) {
-  const { options, scrollToIndexRef, inputValue, open, value } =
+  const { options, scrollToIndexRef, scrollToHighlightRef, inputValue, value } =
     useSelectContext();
+  const open = useSelectOpen();
   const filteredItems = ComboboxPrimitive.useFilteredItems<string>();
   const labels = useMemo(
     () => new Map(options?.map(option => [option.value, option.label])),
@@ -66,8 +67,9 @@ function SelectVirtualRows({
   useEffect(() => {
     if (searchRef.current === inputValue) return;
     searchRef.current = inputValue;
+    if (scrollToHighlightRef.current) return;
     virtualizer.scrollToOffset(0);
-  }, [inputValue, virtualizer]);
+  }, [inputValue, virtualizer, scrollToHighlightRef]);
 
   /* Scrolls to the first selected row once each time the popup opens. */
   const isReady = open && !!scrollElement;
@@ -99,6 +101,8 @@ function SelectVirtualRows({
             key={value}
             value={value}
             data-index={row.index}
+            aria-setsize={filteredItems.length}
+            aria-posinset={row.index + 1}
             ref={virtualizer.measureElement}
             className={styles.virtualRow}
             style={{ transform: `translateY(${row.start - padding}px)` }}

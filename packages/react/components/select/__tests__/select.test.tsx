@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import labelStyles from '../../label/label.module.css';
 import { Select } from '../select';
-import { SelectRootProps } from '../select-root';
+import { SelectRootProps, useSelectContext } from '../select-root';
 
 // Mock scrollIntoView for test environment
 Object.defineProperty(Element.prototype, 'scrollIntoView', {
@@ -621,6 +621,35 @@ describe('Select', () => {
     });
   });
 
+  it('does not re-render the items when the list opens and closes', async () => {
+    const onRender = vi.fn();
+    const ContextReader = () => {
+      useSelectContext();
+      onRender();
+      return null;
+    };
+    render(
+      <Select autocomplete>
+        <Select.Trigger>
+          <Select.Value placeholder={TRIGGER_TEXT} />
+        </Select.Trigger>
+        <Select.Content>
+          <Select.Item value='apple'>Apple</Select.Item>
+        </Select.Content>
+        <ContextReader />
+      </Select>
+    );
+    await flushMicrotasks();
+    onRender.mockClear();
+    fireEvent.click(screen.getByRole('combobox'));
+    await flushMicrotasks();
+    fireEvent.keyDown(screen.getByPlaceholderText('Search...'), {
+      key: 'Escape'
+    });
+    await flushMicrotasks();
+    expect(onRender).not.toHaveBeenCalled();
+  });
+
   describe('Virtualized', () => {
     const ITEMS = Array.from({ length: 1000 }, (_, i) => ({
       value: `v${i}`,
@@ -799,6 +828,43 @@ describe('Select', () => {
     it('shows the label of a selected item that is not rendered', () => {
       render(<VirtualizedSelect defaultValue='v900' />);
       expect(screen.getByRole('combobox')).toHaveTextContent('Label 900');
+    });
+
+    it('gives each row its position in the full list', async () => {
+      render(<VirtualizedSelect />);
+      await open();
+      const options = screen.getAllByRole('option');
+      expect(options[0]).toHaveAttribute('aria-setsize', String(ITEMS.length));
+      expect(options[0]).toHaveAttribute('aria-posinset', '1');
+      expect(options[1]).toHaveAttribute('aria-posinset', '2');
+    });
+
+    it('scrolls to the picked item when a pick clears the search', async () => {
+      render(
+        <Select autocomplete virtualized multiple items={ITEMS}>
+          <Select.Trigger>
+            <Select.Value placeholder={TRIGGER_TEXT} />
+          </Select.Trigger>
+          <Select.Content />
+        </Select>
+      );
+      await open();
+      const list = screen.getByRole('listbox');
+      const scrollTo = vi.fn();
+      list.scrollTo = scrollTo;
+      fireEvent.change(screen.getByPlaceholderText('Search...'), {
+        target: { value: 'Label 73' }
+      });
+      await flushMicrotasks();
+      scrollTo.mockClear();
+      const option = screen.getByRole('option', { name: 'Label 732' });
+      fireEvent.pointerDown(option);
+      fireEvent.click(option);
+      await flushMicrotasks();
+      await flushMicrotasks();
+      expect(screen.getByPlaceholderText('Search...')).toHaveValue('');
+      expect(scrollTo).toHaveBeenCalled();
+      expect(scrollTo.mock.lastCall?.[0].top).toBeGreaterThan(0);
     });
   });
 });

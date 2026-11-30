@@ -34,7 +34,6 @@ interface CommonProps {
 interface SelectContextValue extends CommonProps {
   value?: string | string[];
   inputValue?: string;
-  open: boolean;
   registerItem: (item: ItemType) => void;
   unregisterItem: (value: string) => void;
   multiple: boolean;
@@ -43,6 +42,7 @@ interface SelectContextValue extends CommonProps {
   virtualized?: boolean;
   options?: SelectOption[];
   scrollToIndexRef: RefObject<((index: number) => void) | null>;
+  scrollToHighlightRef: RefObject<boolean>;
 }
 
 interface UseSelectContext extends SelectContextValue {
@@ -70,6 +70,12 @@ export const useSelectContext = (): UseSelectContext => {
     shouldFilter
   };
 };
+
+/* Only the virtualized rows read `open`. In the main context, it would
+   re-render every item on open and close. */
+const SelectOpenContext = createContext(false);
+
+export const useSelectOpen = () => useContext(SelectOpenContext);
 
 /** Base UI's `eventDetails`, from Combobox when `autocomplete` is set. */
 export type SelectChangeEventDetails =
@@ -192,12 +198,19 @@ export const SelectRoot = (props: SelectRootProps) => {
   }, [options]);
   const isVirtualized = !!autocomplete && virtualized;
   const scrollToIndexRef = useRef<((index: number) => void) | null>(null);
+  /* A pick in `multiple` mode clears the search. Base UI then highlights the
+     picked item, and the list scrolls to it instead of to the top. */
+  const scrollToHighlightRef = useRef(false);
   const handleItemHighlighted = useCallback(
     (
       _value: unknown,
       details: ComboboxPrimitive.Root.HighlightEventDetails
     ) => {
-      if (details.reason === 'keyboard' && details.index > -1) {
+      if (details.index < 0) return;
+      if (
+        details.reason === 'keyboard' ||
+        (details.reason === 'none' && scrollToHighlightRef.current)
+      ) {
         scrollToIndexRef.current?.(details.index);
       }
     },
@@ -260,6 +273,7 @@ export const SelectRoot = (props: SelectRootProps) => {
     ) => {
       onInputValueChange?.(value, eventDetails);
       if (eventDetails.isCanceled) return;
+      scrollToHighlightRef.current = eventDetails.reason === 'input-clear';
       setInputValueUnwrapped(value);
     },
     [onInputValueChange, setInputValueUnwrapped]
@@ -287,13 +301,13 @@ export const SelectRoot = (props: SelectRootProps) => {
       autocomplete,
       autocompleteMode,
       inputValue,
-      open,
       multiple,
       items: registeredItems,
       hasItems: !!itemsProp,
       virtualized: isVirtualized,
       options,
-      scrollToIndexRef
+      scrollToIndexRef,
+      scrollToHighlightRef
     }),
     [
       computedValue,
@@ -302,7 +316,6 @@ export const SelectRoot = (props: SelectRootProps) => {
       autocomplete,
       autocompleteMode,
       inputValue,
-      open,
       multiple,
       registeredItems,
       itemsProp,
@@ -352,7 +365,7 @@ export const SelectRoot = (props: SelectRootProps) => {
           // @ts-ignore @base-ui/react@1.3.0 ComboboxRootProps types `autoHighlight` as `boolean | undefined`, but the runtime accepts `always | input-change`. Remove when upstream types are corrected.
           autoHighlight='always'
         >
-          {children}
+          <SelectOpenContext value={open}>{children}</SelectOpenContext>
         </ComboboxPrimitive.Root>
       </SelectContext>
     );
@@ -360,7 +373,9 @@ export const SelectRoot = (props: SelectRootProps) => {
 
   return (
     <SelectContext.Provider value={contextValue}>
-      <SelectPrimitive.Root {...commonProps}>{children}</SelectPrimitive.Root>
+      <SelectPrimitive.Root {...commonProps}>
+        <SelectOpenContext value={open}>{children}</SelectOpenContext>
+      </SelectPrimitive.Root>
     </SelectContext.Provider>
   );
 };
