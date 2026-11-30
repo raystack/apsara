@@ -17,7 +17,7 @@ interface OperationProps {
   ) => void;
   operations: FilterOperator<string>[];
   showAlternateLabel?: boolean;
-  contentProps?: SelectContentProps;
+  contentProps?: Omit<SelectContentProps, 'children'>;
 }
 
 export const Operation = ({

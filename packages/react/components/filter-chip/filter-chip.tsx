@@ -137,12 +137,20 @@ export type FilterChipCalendarProps = Pick<
   showCalendarIcon?: boolean;
 };
 
-/** Props for the popups of the chip's dropdowns. */
-export type FilterChipSlotProps = {
-  /** Props for the popup of the operation dropdown. */
-  operationContent?: Omit<SelectContentProps, 'children'>;
-  /** Props for the popup of a `select` or `multiselect` chip. */
-  valueContent?: Omit<SelectContentProps, 'children'>;
+export type FilterChipSelectProps = BaseSelectProps & {
+  /** Props for the parts of the `Select`. */
+  slotProps?: {
+    /** Props for the popup, for example a `className` that sets the width. */
+    content?: Omit<SelectContentProps, 'children'>;
+  };
+};
+
+export type FilterChipOperationProps = {
+  /** Props for the parts of the operation dropdown. */
+  slotProps?: {
+    /** Props for the popup, for example a `className` that sets the width. */
+    content?: Omit<SelectContentProps, 'children'>;
+  };
 };
 
 export type FilterChipOperations =
@@ -212,11 +220,11 @@ export interface FilterChipProps
    */
   operations?: FilterChipOperations;
   /** Props for the `Select` of a `select` or `multiselect` chip. */
-  selectProps?: BaseSelectProps;
+  selectProps?: FilterChipSelectProps;
   /** Props forwarded to the `CalendarPreview` for `columnType="date"`. */
   calendarProps?: FilterChipCalendarProps;
-  /** Props for the popups of the operation and value dropdowns, for example a `className` that sets the width. */
-  slotProps?: FilterChipSlotProps;
+  /** Props for the operation dropdown. */
+  operationProps?: FilterChipOperationProps;
 }
 
 /**
@@ -245,9 +253,10 @@ export const FilterChip = ({
   operations,
   selectProps,
   calendarProps,
-  slotProps,
+  operationProps,
   ...props
 }: FilterChipProps) => {
+  const { slotProps: selectSlotProps, ...selectRootProps } = selectProps ?? {};
   const computedOperations = useMemo(() => {
     const defaults: FilterOperator<string>[] = filterOperators[columnType];
     if (!operations) return defaults;
@@ -412,7 +421,7 @@ export const FilterChip = ({
               : { multiple: false, value: filterValue.toString() })}
             onValueChange={handleSelectValueChange}
             items={selectItems}
-            {...selectProps}
+            {...selectRootProps}
           >
             <Select.Trigger
               iconProps={{
@@ -430,7 +439,7 @@ export const FilterChip = ({
                   : undefined}
               </Select.Value>
             </Select.Trigger>
-            <Select.Content {...slotProps?.valueContent} data-variant='filter'>
+            <Select.Content {...selectSlotProps?.content} data-variant='filter'>
               {!isVirtualized &&
                 options.map(opt => (
                   <Select.Item
@@ -546,7 +555,7 @@ export const FilterChip = ({
         value={operation}
         onChange={handleOperationChange}
         showAlternateLabel={isMultiSelectColumn && selectedValues.length <= 1}
-        contentProps={slotProps?.operationContent}
+        contentProps={operationProps?.slotProps?.content}
       />
       {renderValueInput()}
       {showOnRemove && (

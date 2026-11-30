@@ -1,8 +1,9 @@
 export {
   FilterChip,
   type FilterChipCalendarProps,
+  type FilterChipOperationProps,
   type FilterChipOperations,
   type FilterChipProps,
-  type FilterChipSlotProps,
+  type FilterChipSelectProps,
   type FilterChipValue
 } from './filter-chip';

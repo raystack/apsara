@@ -132,8 +132,11 @@ export const virtualizedDemo = {
     label: \`User \${i + 1}\`,
     value: i
   }))}
-  selectProps={{ autocomplete: true, virtualized: true }}
-  slotProps={{ valueContent: { style: { width: 200 } } }}
+  selectProps={{
+    autocomplete: true,
+    virtualized: true,
+    slotProps: { content: { style: { width: 200 } } }
+  }}
 />`
 };
 export const calendarPropsDemo = {

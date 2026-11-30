@@ -258,9 +258,10 @@ export { Fieldset, type FieldsetProps } from './components/fieldset';
 export {
   FilterChip,
   type FilterChipCalendarProps,
+  type FilterChipOperationProps,
   type FilterChipOperations,
   type FilterChipProps,
-  type FilterChipSlotProps,
+  type FilterChipSelectProps,
   type FilterChipValue
 } from './components/filter-chip';
 export { Flex, type FlexProps } from './components/flex';

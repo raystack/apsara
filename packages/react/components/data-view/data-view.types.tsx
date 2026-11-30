@@ -20,7 +20,7 @@ import type {
   NumberFilterOperatorType,
   SelectFilterOperatorType
 } from '~/types/filters';
-import type { BaseSelectProps } from '../select/select-root';
+import type { FilterChipSelectProps } from '../filter-chip';
 
 export type DataViewMode = 'client' | 'server';
 
@@ -140,7 +140,7 @@ export interface DataViewField<TData = unknown> {
   defaultFilterValue?: DataViewFilterValue;
   /** Props for the filter's control. The `Select` of a `select` or `multiselect` filter receives `select`. */
   filterProps?: {
-    select?: BaseSelectProps;
+    select?: FilterChipSelectProps;
   };
 
   // ordering / grouping / visibility capability

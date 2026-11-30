@@ -1109,13 +1109,13 @@ describe('FilterChip', () => {
         await new Promise(r => setTimeout(r, 0));
       });
 
-    it('passes valueContent to the value popup', async () => {
+    it('passes selectProps.slotProps.content to the value popup', async () => {
       render(
         <FilterChip
           label='Priority'
           columnType={FilterType.select}
           options={[{ label: 'One', value: 1 }]}
-          slotProps={{ valueContent: { className: 'value-popup' } }}
+          selectProps={{ slotProps: { content: { className: 'value-popup' } } }}
         />
       );
       fireEvent.click(getSlot(document.body, 'filter-chip-value') as Element);
@@ -1126,11 +1126,13 @@ describe('FilterChip', () => {
       expect(content).toHaveAttribute('data-variant', 'filter');
     });
 
-    it('passes operationContent to the operation popup', async () => {
+    it('passes operationProps.slotProps.content to the operation popup', async () => {
       const { container } = render(
         <FilterChip
           label='Name'
-          slotProps={{ operationContent: { className: 'operation-popup' } }}
+          operationProps={{
+            slotProps: { content: { className: 'operation-popup' } }
+          }}
         />
       );
       await flush();
