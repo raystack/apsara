@@ -193,7 +193,7 @@ function VirtualizedDemo() {
       <Select.Trigger>
         <Select.Value placeholder="Select..." />
       </Select.Trigger>
-      <Select.Content>
+      <Select.Content style={{ width: 240 }}>
         <Select.Empty>No results</Select.Empty>
       </Select.Content>
     </Select>

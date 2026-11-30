@@ -101,7 +101,13 @@ By default, only select items are filtered using a simple match. For more advanc
 
 ### Virtualized
 
-For long lists, set `virtualized` with `autocomplete` and pass the options to `items` as `{ value, label }` objects. `Select.Content` renders only the visible items, and the search matches the labels. Do not pass `Select.Item` children.
+For long lists, set `virtualized` with `autocomplete` and pass the options to `items` as `{ value, label }` objects. `Select.Content` renders only the visible items, and the search matches the labels. Do not pass `Select.Item` children. Without `items`, `virtualized` has no effect.
+
+A virtualized list has these limits:
+
+- Each row is one line. A long label ends with an ellipsis, and its `title` shows the full text.
+- The rows do not widen the popup. Set a width on `Select.Content`.
+- Rows from `items` have no icons, disabled state, or groups.
 
 <Demo data={virtualizedDemo} />
 
@@ -199,6 +205,7 @@ Every rendered part carries a stable `data-slot` attribute for [styling and test
 | `select-content` | The popup container |
 | `select-search` | The search input (when autocomplete is enabled) |
 | `select-list` | The scrollable list of items |
+| `select-virtual-rows` | The wrapper of the rows in a virtualized list |
 | `select-group` | A group of items |
 | `select-group-label` | The label of a group |
 | `select-empty` | The message shown when the list has no matching item |
