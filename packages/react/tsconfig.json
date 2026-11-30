@@ -11,7 +11,7 @@
     "types": [
       "node",
       "vitest/globals",
-      "@testing-library/jest-dom",
+      "@testing-library/jest-dom/vitest",
       "@figma/code-connect/figma-types"
     ]
   },

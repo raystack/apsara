@@ -310,18 +310,7 @@ export default defineConfig({
         warn(warning);
       },
       output: [
-        {
-          ...output,
-          format: 'es',
-          // dayjs ships CommonJS at its root and ES modules under `esm/`.
-          paths: id => {
-            if (id === 'dayjs') return 'dayjs/esm/index.js';
-            if (id.startsWith('dayjs/plugin/')) {
-              return `${id.replace('dayjs/plugin/', 'dayjs/esm/plugin/')}/index.js`;
-            }
-            return id;
-          }
-        },
+        { ...output, format: 'es' },
         { ...output, format: 'cjs' }
       ]
     }
