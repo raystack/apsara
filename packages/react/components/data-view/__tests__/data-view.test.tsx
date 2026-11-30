@@ -592,6 +592,58 @@ describe('DataView', () => {
     });
   });
 
+  describe('Array fields', () => {
+    type Ticket = { id: number; title: string; labels: string[] };
+    const tickets: Ticket[] = [
+      { id: 1, title: 'Crash on save', labels: ['bug', 'urgent'] },
+      { id: 2, title: 'Dark mode', labels: ['feature'] },
+      { id: 3, title: 'Fix typo', labels: [] }
+    ];
+    const ticketFields: DataViewField<Ticket>[] = [
+      { accessorKey: 'title', label: 'Title' },
+      {
+        accessorKey: 'labels',
+        label: 'Labels',
+        filterable: true,
+        filterType: 'multiselect',
+        filterOptions: [
+          { label: 'Bug', value: 'bug' },
+          { label: 'Urgent', value: 'urgent' },
+          { label: 'Feature', value: 'feature' }
+        ]
+      }
+    ];
+
+    it.each([
+      ['in', ['Crash on save']],
+      ['notin', ['Dark mode', 'Fix typo']]
+    ] as const)('filters on the items with %s', (operator, titles) => {
+      render(
+        <DataView
+          data={tickets}
+          fields={ticketFields}
+          defaultSort={{ name: 'title', order: 'asc' }}
+          defaultQuery={{
+            filters: [{ name: 'labels', operator, value: ['urgent'] }]
+          }}
+        >
+          <DataView.List
+            columns={[
+              {
+                accessorKey: 'title',
+                cell: ({ getValue }) => String(getValue())
+              }
+            ]}
+          />
+        </DataView>
+      );
+      const shown = tickets
+        .map(ticket => ticket.title)
+        .filter(title => screen.queryByText(title));
+      expect(shown).toEqual(titles);
+    });
+  });
+
   describe('Multi-view', () => {
     const views: ViewSpec[] = [
       { value: 'table', label: 'Table' },
