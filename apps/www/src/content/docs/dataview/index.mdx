@@ -17,7 +17,7 @@ import {
 
 ## Overview
 
-`DataView` owns the data layer: query state (filters, sort, group, search), client or server mode, and row model derivation. It doesn't draw anything itself. You pick the renderer that does, and the same `<DataView>` can host a table, a list, or a free-form view, switchable at runtime without losing query state.
+`DataView` owns the data layer: query state (filters, sort, group, search), client or server mode, and row model derivation. It renders a layout container but draws no data. You pick the renderer that does, and the same `<DataView>` can host a table, a list, or a free-form view, switchable at runtime without losing query state.
 
 This page covers what every renderer shares. The renderers have their own pages:
 
@@ -54,6 +54,8 @@ import {
   <DataView.ClearFilters />
 </DataView>
 ```
+
+`DataView` renders a flex column that fills the height of its parent. The toolbar takes the height it needs, and the renderer scrolls in the rest. Give the parent a fixed height, or set the height on `DataView` with `className` or `style`. Each child of `DataView` is a flex item, so wrap inline content, such as a row of buttons, in an element.
 
 ## Usage
 
@@ -195,7 +197,7 @@ const listFields = fields.map((f) =>
 
 ### Custom renderer
 
-`DataView.Custom` exposes the full context as a render prop. Use it for cards, kanban, gallery, map, or any non-tabular presentation. Wrap fields in `DataView.DisplayAccess` so the single Display Properties toggle reaches them.
+`DataView.Custom` exposes the full context as a render prop. Use it for cards, kanban, gallery, map, or any non-tabular presentation. Wrap fields in `DataView.DisplayAccess` so the single Display Properties toggle reaches them. To scroll in the height below the toolbar, give the element that `DataView.Custom` returns `flex: 1` and `overflow: auto`.
 
 <Demo data={customPreview} />
 
@@ -301,6 +303,12 @@ A context-driven "Clear Filters" affordance for the empty state. Place it as a s
 ### Slots
 
 Every rendered part carries a stable `data-slot` attribute for [styling and testing](/docs/styling#with-data-slot). Filter chips inside `DataView.Filters` expose the [FilterChip slots](/docs/components/filter-chip#slots); `DataView.Search` exposes the [Search slots](/docs/components/search#slots). Renderer slots live on the [List](/docs/dataview/list#slots) and [Timeline](/docs/dataview/timeline#slots) pages.
+
+**Root**
+
+| Slot | Element |
+|------|---------|
+| `data-view` | Root container around every part |
 
 **Toolbar and filters**
 
