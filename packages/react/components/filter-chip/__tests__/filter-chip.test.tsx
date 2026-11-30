@@ -1101,6 +1101,27 @@ describe('FilterChip', () => {
       expect(onValueChange).toHaveBeenCalledWith([2], expect.anything());
       expect(trigger).toHaveTextContent('Label 2');
     });
+
+    it('keeps its own options when selectProps has items', async () => {
+      const { container } = render(
+        <FilterChip
+          label='Owner'
+          columnType={FilterType.select}
+          options={OPTIONS}
+          selectProps={{
+            autocomplete: true,
+            virtualized: true,
+            // @ts-expect-error `items` is not a prop of `selectProps`.
+            items: [{ value: 'other', label: 'Other' }]
+          }}
+        />
+      );
+      const trigger = getSlot(container, 'filter-chip-value') as HTMLElement;
+      await act(async () => {
+        fireEvent.click(trigger);
+      });
+      expect(screen.getAllByRole('option')[0]).toHaveTextContent('Label 0');
+    });
   });
 
   describe('Slot props', () => {
