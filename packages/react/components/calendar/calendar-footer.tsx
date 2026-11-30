@@ -4,10 +4,9 @@ import { cx } from 'class-variance-authority';
 import type { ComponentProps } from 'react';
 import { Flex } from '../flex';
 import { Text } from '../text';
-import styles from './calendar-preview.module.css';
+import styles from './calendar.module.css';
 
-export interface CalendarPreviewFooterProps
-  extends ComponentProps<typeof Flex> {
+export interface CalendarFooterProps extends ComponentProps<typeof Flex> {
   /**
    * Alignment of the items on the cross axis.
    * @default "center"
@@ -20,25 +19,21 @@ export interface CalendarPreviewFooterProps
   justify?: ComponentProps<typeof Flex>['justify'];
 }
 
-export function CalendarPreviewFooter({
+export function CalendarFooter({
   className,
   children,
   ...props
-}: CalendarPreviewFooterProps) {
+}: CalendarFooterProps) {
   return (
     <Flex
       align='center'
       justify='center'
       className={cx(styles.footer, className)}
-      data-slot='calendar-preview-footer'
+      data-slot='calendar-footer'
       {...props}
     >
       {typeof children === 'string' ? (
-        <Text
-          size='small'
-          color='secondary'
-          data-slot='calendar-preview-footer-text'
-        >
+        <Text size='small' color='secondary' data-slot='calendar-footer-text'>
           {children}
         </Text>
       ) : (
@@ -48,4 +43,4 @@ export function CalendarPreviewFooter({
   );
 }
 
-CalendarPreviewFooter.displayName = 'CalendarPreview.Footer';
+CalendarFooter.displayName = 'Calendar.Footer';

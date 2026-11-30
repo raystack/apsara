@@ -5,57 +5,53 @@ import { createContext, type RefObject, useContext } from 'react';
 import type { DayKey } from './date-adapter';
 import type { Scale, ScaleValue } from './lib/scale';
 
-export type CalendarPreviewChangeReason =
+export type CalendarChangeReason =
   | 'select'
   | 'input'
   | 'clear'
   | 'reset'
   | 'scale';
 
-export type CalendarPreviewOpenChangeDetails = Popover.Root.ChangeEventDetails;
+export type CalendarOpenChangeDetails = Popover.Root.ChangeEventDetails;
 
-export type CalendarPreviewField = 'start' | 'end';
+export type CalendarField = 'start' | 'end';
 
-export interface CalendarPreviewDateRange {
+export interface CalendarDateRange {
   from: Date;
   to: Date;
 }
 
-export interface CalendarPreviewDraftRange {
+export interface CalendarDraftRange {
   from?: Date;
   to?: Date;
 }
 
-export interface CalendarPreviewChangeDetails {
+export interface CalendarChangeDetails {
   /** What caused the change. */
-  reason: CalendarPreviewChangeReason;
+  reason: CalendarChangeReason;
   /** The first and last day of the period acted on, as `YYYY-MM-DD`. At day scale they are the same day. */
   period: { start: DayKey; end: DayKey };
   /** Returns the day acted on, also when the value is `null`. */
   toDate: () => Date;
 }
 
-export type CalendarPreviewValue =
-  | Date
-  | CalendarPreviewDateRange
-  | ScaleValue
-  | null;
+export type CalendarValue = Date | CalendarDateRange | ScaleValue | null;
 
-export interface CalendarPreviewContextValue {
-  value: CalendarPreviewValue;
+export interface CalendarContextValue {
+  value: CalendarValue;
   setValue: (
-    value: CalendarPreviewValue,
-    reason: CalendarPreviewChangeReason,
+    value: CalendarValue,
+    reason: CalendarChangeReason,
     occasion: Date
   ) => void;
   open: boolean;
-  setOpen: (open: boolean, details: CalendarPreviewOpenChangeDetails) => void;
+  setOpen: (open: boolean, details: CalendarOpenChangeDetails) => void;
   shouldIgnoreFocusOpen: () => boolean;
   shouldRestoreFinalFocus: () => boolean;
   triggerRef: RefObject<HTMLElement | null>;
   triggerHasInput: boolean;
   setTriggerHasInput: (hasInput: boolean) => void;
-  defaultDate: Date | CalendarPreviewDateRange | ScaleValue | null | undefined;
+  defaultDate: Date | CalendarDateRange | ScaleValue | null | undefined;
   reset: () => void;
   month: Date;
   setMonth: (month: Date) => void;
@@ -82,40 +78,37 @@ export interface CalendarPreviewContextValue {
 
   selection: 'single' | 'range';
   selectDay: (date: Date) => void;
-  commitDay: (date: Date, reason: CalendarPreviewChangeReason) => void;
-  setEndpoint: (field: CalendarPreviewField, date: Date) => void;
-  clearEndpoint: (field: CalendarPreviewField) => void;
-  draft: CalendarPreviewDraftRange | null;
-  activeField: CalendarPreviewField;
-  setActiveField: (field: CalendarPreviewField) => void;
-  fieldReadOnly: Record<CalendarPreviewField, boolean>;
-  setFieldReadOnly: (field: CalendarPreviewField, readOnly: boolean) => void;
+  commitDay: (date: Date, reason: CalendarChangeReason) => void;
+  setEndpoint: (field: CalendarField, date: Date) => void;
+  clearEndpoint: (field: CalendarField) => void;
+  draft: CalendarDraftRange | null;
+  activeField: CalendarField;
+  setActiveField: (field: CalendarField) => void;
+  fieldReadOnly: Record<CalendarField, boolean>;
+  setFieldReadOnly: (field: CalendarField, readOnly: boolean) => void;
 }
 
-export const CalendarPreviewContext =
-  createContext<CalendarPreviewContextValue | null>(null);
+export const CalendarContext = createContext<CalendarContextValue | null>(null);
 
 /* `part` is the caller's display name, so the throw points at the author's element. */
-export function useCalendarPreviewContext(
-  part: string
-): CalendarPreviewContextValue {
-  const context = useContext(CalendarPreviewContext);
+export function useCalendarContext(part: string): CalendarContextValue {
+  const context = useContext(CalendarContext);
   if (!context) {
-    throw new Error(`${part} must be used within <CalendarPreview>`);
+    throw new Error(`${part} must be used within <Calendar>`);
   }
   return context;
 }
 
 /* On `.Days`, so two day views in one tree cannot disable each other's navigation. */
-export interface CalendarPreviewDaysContextValue {
+export interface CalendarDaysContextValue {
   numberOfMonths: number;
   busy: boolean;
   setBusy: (busy: boolean) => void;
 }
 
-export const CalendarPreviewDaysContext =
-  createContext<CalendarPreviewDaysContextValue | null>(null);
+export const CalendarDaysContext =
+  createContext<CalendarDaysContextValue | null>(null);
 
-export function useCalendarPreviewDaysContext(): CalendarPreviewDaysContextValue | null {
-  return useContext(CalendarPreviewDaysContext);
+export function useCalendarDaysContext(): CalendarDaysContextValue | null {
+  return useContext(CalendarDaysContext);
 }
