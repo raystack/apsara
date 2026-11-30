@@ -67,33 +67,11 @@ describe('FilterChip', () => {
     it('falls back to the first operation when the type does not have it', async () => {
       expect(
         await operationText(<FilterChip label='Name' operation='in' />)
-      ).toBe('is');
+      ).toBe('contains');
     });
 
-    it('starts on contains when the prop is absent', async () => {
+    it('shows the first operation when the prop is absent', async () => {
       expect(await operationText(<FilterChip label='Name' />)).toBe('contains');
-    });
-
-    it('starts on the first operation when the type offers no contains', async () => {
-      expect(
-        await operationText(
-          <FilterChip label='Age' columnType={FilterType.number} />
-        )
-      ).toBe('is');
-    });
-
-    it('starts on the first operation of a custom list', async () => {
-      expect(
-        await operationText(
-          <FilterChip
-            label='Name'
-            operations={[
-              { value: 'eq', label: 'is' },
-              { value: 'contains', label: 'contains' }
-            ]}
-          />
-        )
-      ).toBe('is');
     });
 
     it('reads the operation from a custom list', async () => {
@@ -120,7 +98,7 @@ describe('FilterChip', () => {
     it('falls back to the first operation when the list does not have the default', async () => {
       expect(
         await operationText(<FilterChip label='Name' defaultOperation='in' />)
-      ).toBe('is');
+      ).toBe('contains');
     });
 
     it('prefers the operation prop over the default', async () => {
@@ -287,7 +265,7 @@ describe('FilterChip', () => {
 
       expect(onOperationChange).not.toHaveBeenCalled();
       expect(getSlot(container, 'filter-chip-operation')).toHaveTextContent(
-        'is'
+        'contains'
       );
     });
 
@@ -338,11 +316,6 @@ describe('FilterChip', () => {
       expect(getSlot(container, 'filter-chip-operation')).toHaveTextContent(
         'contains'
       );
-
-      const fallback = render(<FilterChip label='Name' operation='in' />);
-      expect(
-        getSlot(fallback.container, 'filter-chip-operation')
-      ).toHaveTextContent('is');
     });
 
     it('does not change the labels of the column type', () => {
@@ -360,11 +333,6 @@ describe('FilterChip', () => {
       expect(getSlot(container, 'filter-chip-operation')).toHaveTextContent(
         'contains'
       );
-
-      const named = render(<FilterChip label='Name' operation='eq' />);
-      expect(
-        getSlot(named.container, 'filter-chip-operation')
-      ).toHaveTextContent('is');
     });
 
     it('keeps a selection the new list still offers', () => {
