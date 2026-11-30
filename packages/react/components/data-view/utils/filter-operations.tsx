@@ -67,15 +67,16 @@ export const filterOperationsMap: FilterFunctionsMap = {
       return String(value) !== String(filterValue.value);
     }
   },
+  // The chip shows a value that is not an array as no option picked.
   multiselect: {
     in: (value, filterValue) => {
-      if (!Array.isArray(filterValue.value)) return false;
+      if (!Array.isArray(filterValue.value)) return true;
       return filterValue.value
         .map(option => (option === EmptyFilterValue ? '' : String(option)))
         .includes(String(value));
     },
     notin: (value, filterValue) => {
-      if (!Array.isArray(filterValue.value)) return false;
+      if (!Array.isArray(filterValue.value)) return true;
       return !filterValue.value
         .map(option => (option === EmptyFilterValue ? '' : String(option)))
         .includes(String(value));
@@ -181,8 +182,11 @@ export const getFilterValue = ({
   filterType?: FilterTypes;
   operator?: FilterOperatorTypes | DataViewFilterOperatorTypes;
 }): DataViewFilterValues => {
-  if (dataType === 'boolean') return { boolValue: value as boolean, value };
-  if (dataType === 'number') return { numberValue: value as number, value };
+  // `numberValue` and `boolValue` hold one value, so a multiselect joins its options into `stringValue`.
+  if (filterType !== FilterType.multiselect) {
+    if (dataType === 'boolean') return { boolValue: value as boolean, value };
+    if (dataType === 'number') return { numberValue: value as number, value };
+  }
   return handleStringBasedTypes(filterType, value, operator);
 };
 

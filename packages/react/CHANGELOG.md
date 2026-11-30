@@ -226,6 +226,31 @@ by the height of the toolbar. See the
 - `DataView` takes `div` props. `className`, `style`, `ref`, `render` and
   HTML attributes go to the root.
 
+### DataView: filters with no value (BREAKING)
+
+A DataView filter has no value when its value is `''`, `null`,
+`undefined`, an empty array, or a multiselect value that is not an
+array. Such a filter filters no rows and is left out of the query that
+`onQueryChange` receives.
+
+#### Breaking changes
+
+- **A select filter on `''` is no longer sent.** Client mode already
+  ignored it. To filter on empty cells, give the option the value
+  `EmptyFilterValue`.
+- **A multiselect with `dataType` `number` or `boolean` sends
+  `stringValue`.** It joins its options with commas, as a string
+  multiselect does. Before, it sent the array as `numberValue` or
+  `boolValue`. `value` is unchanged.
+- **A multiselect value that is not an array is not sent.** The chip
+  shows it as no option picked. Before, it was sent and hid every row
+  in client mode.
+
+#### Other changes
+
+- Unpicking the last option of a multiselect filter keeps every row.
+  Before, the list went empty and the query sent `in []`.
+
 ## 0.49.0
 
 ### Calendar / DatePicker / RangePicker improvements (PR #819)

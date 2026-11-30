@@ -123,6 +123,19 @@ const mockColumns: DataViewListColumn<TestData>[] = [
   { accessorKey: 'status', cell: ({ getValue }) => getValue() as string }
 ];
 
+const multiselectFields = mockFields.map(field =>
+  field.accessorKey === 'status'
+    ? {
+        ...field,
+        filterType: 'multiselect' as const,
+        filterOptions: [
+          { label: 'Active', value: 'active' },
+          { label: 'Inactive', value: 'inactive' }
+        ]
+      }
+    : field
+);
+
 const defaultSort = { name: 'name', order: 'asc' as const };
 
 describe('DataView', () => {
@@ -1171,6 +1184,69 @@ describe('DataView', () => {
       expect(
         document.querySelectorAll('[data-slot="filter-chip"]')
       ).toHaveLength(2);
+    });
+
+    it('keeps every row while a multiselect filter has no option picked', async () => {
+      const user = userEvent.setup();
+      const onQueryChange = vi.fn();
+      render(
+        <DataView
+          data={mockData}
+          fields={multiselectFields}
+          defaultSort={defaultSort}
+          onQueryChange={onQueryChange}
+        >
+          <DataView.Filters />
+          <DataView.List variant='table' columns={mockColumns} />
+        </DataView>
+      );
+      const toggleActive = async () => {
+        const option = await screen.findByRole('option', { name: 'Active' });
+        fireEvent.pointerDown(option);
+        fireEvent.click(option);
+        await act(async () => {
+          await new Promise(resolve => setTimeout(resolve, 0));
+        });
+      };
+
+      await user.click(screen.getByRole('button', { name: /filter/i }));
+      await user.click(await screen.findByRole('menuitem', { name: 'Status' }));
+      expect(screen.getByText('Jane Smith')).toBeInTheDocument();
+      expect(onQueryChange).not.toHaveBeenCalled();
+
+      fireEvent.click(getSlot(document.body, 'filter-chip-value') as Element);
+      await toggleActive();
+      expect(screen.queryByText('Jane Smith')).not.toBeInTheDocument();
+
+      await toggleActive();
+      expect(screen.getByText('Jane Smith')).toBeInTheDocument();
+      expect(onQueryChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ filters: [] }),
+        expect.anything()
+      );
+    });
+
+    it('leaves a multiselect value that is not an array out of the server query', () => {
+      const onQueryChange = vi.fn();
+      render(
+        <DataView
+          data={mockData}
+          fields={multiselectFields}
+          defaultSort={defaultSort}
+          mode='server'
+          defaultQuery={{
+            filters: [{ name: 'status', operator: 'in', value: 'active' }]
+          }}
+          onQueryChange={onQueryChange}
+        >
+          <DataView.Filters />
+        </DataView>
+      );
+      expect(getSlot(document.body, 'filter-chip')).toBeInTheDocument();
+      expect(onQueryChange).toHaveBeenCalledWith(
+        expect.objectContaining({ filters: [] }),
+        expect.anything()
+      );
     });
 
     it('calls onQueryChange in server mode after query change', async () => {

@@ -81,6 +81,12 @@ const tableColumns: DataViewListColumn<Person>[] = [
 
 The split is what lets one set of filters, sorts, and toggles drive every renderer. Declare capability once on the root; declare presentation per renderer.
 
+### Filter values
+
+A filter has no value when its value is `''`, `null`, `undefined`, an empty array, a date that cannot be read, or a `multiselect` value that is not an array. Such a filter shows its chip, filters no rows, and is left out of the query sent in server mode. A `multiselect` filter has no value while no option is picked. To filter a `select` on empty cells, give the option the value `EmptyFilterValue`, not `''`.
+
+A `multiselect` filter joins its options with commas into `stringValue`, whatever its `dataType`. A `date` or `multiselect` filter from the `query` prop reads its type from the `fields` of `DataView`, not from the `fields` of a renderer.
+
 ### Filter operations
 
 A filter chip offers every operation of its `filterType`. Set `filterOperations` on the field to control that list. It goes straight to the chip's `operations` prop.

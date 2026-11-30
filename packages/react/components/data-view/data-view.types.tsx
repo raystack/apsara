@@ -115,7 +115,7 @@ export interface DataViewField<TData = unknown> {
    */
   filterType?: FilterTypes;
   /**
-   * Value type of a `select` or `multiselect` filter.
+   * Value type of a `select` filter.
    * @default "string"
    */
   dataType?: FilterDataType;
