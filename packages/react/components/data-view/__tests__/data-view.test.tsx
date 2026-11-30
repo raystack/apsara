@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { StrictMode, useState } from 'react';
+import { createRef, StrictMode, useState } from 'react';
 import {
   afterEach,
   beforeAll,
@@ -15,6 +15,7 @@ import { getSlot } from '~/test-utils/data-slots';
 import type { FilterOperatorTypes } from '~/types/filters';
 // biome-ignore lint/suspicious/noShadowRestrictedNames: legitimate export name
 import { DataView } from '../data-view';
+import styles from '../data-view.module.css';
 import type {
   DataViewField,
   DataViewListColumn,
@@ -155,6 +156,30 @@ describe('DataView', () => {
         </DataView>
       );
       expect(screen.getByRole('list')).toBeInTheDocument();
+    });
+
+    it('wraps its parts in a root element that takes div props', () => {
+      const ref = createRef<HTMLDivElement>();
+      const { container } = render(
+        <DataView
+          data={mockData}
+          fields={mockFields}
+          defaultSort={defaultSort}
+          ref={ref}
+          className='custom'
+          aria-label='People'
+        >
+          <DataView.Toolbar />
+          <DataView.List variant='table' columns={mockColumns} />
+        </DataView>
+      );
+      const root = getSlot(container, 'data-view');
+      expect(root).toBe(container.firstElementChild);
+      expect(root).toBe(ref.current);
+      expect(root).toHaveClass(styles.root, 'custom');
+      expect(root).toHaveAttribute('aria-label', 'People');
+      expect(root).toContainElement(getSlot(container, 'data-view-toolbar'));
+      expect(root).toContainElement(getSlot(container, 'data-view-list'));
     });
 
     it('provides context to children via useDataView', () => {
@@ -356,7 +381,7 @@ describe('DataView', () => {
           </DataView.Toolbar>
         </DataView>
       );
-      expect(container.firstChild).toBeNull();
+      expect(getSlot(container, 'data-view')).toBeEmptyDOMElement();
     });
 
     it('renders children when data exists', () => {
