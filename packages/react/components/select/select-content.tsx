@@ -78,17 +78,25 @@ function SelectVirtualRows({
      scroll runs once per open, so later picks do not move the list. */
   const isReady = open && !!scrollElement;
   const wasReadyRef = useRef(false);
+  /* Stays set until the frame runs, so a re-render that cancels the frame
+     schedules it again. */
+  const openScrollPendingRef = useRef(false);
   useEffect(() => {
-    const opened = isReady && !wasReadyRef.current;
+    if (isReady && !wasReadyRef.current) openScrollPendingRef.current = true;
     wasReadyRef.current = isReady;
-    if (!opened) return;
+    if (!isReady) openScrollPendingRef.current = false;
+    if (!openScrollPendingRef.current) return;
     const selected = new Set(Array.isArray(value) ? value : [value]);
     const index = filteredItems.findIndex(item => selected.has(item));
-    if (index < 0) return;
+    if (index < 0) {
+      openScrollPendingRef.current = false;
+      return;
+    }
     /* The popup is hidden until the next frame and cannot scroll before. */
-    const frame = requestAnimationFrame(() =>
-      virtualizer.scrollToIndex(index, { align: 'auto' })
-    );
+    const frame = requestAnimationFrame(() => {
+      openScrollPendingRef.current = false;
+      virtualizer.scrollToIndex(index, { align: 'auto' });
+    });
     return () => cancelAnimationFrame(frame);
   }, [isReady, value, filteredItems, virtualizer]);
 

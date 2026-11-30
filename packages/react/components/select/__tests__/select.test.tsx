@@ -811,6 +811,55 @@ describe('Select', () => {
       }
     });
 
+    it('scrolls to the selected item when a controlled value re-renders before the frame', async () => {
+      const { scrollTo, restore } = spyOnScroll();
+      try {
+        const Controlled = ({ value }: { value: string[] }) => (
+          <Select autocomplete virtualized multiple items={ITEMS} value={value}>
+            <Select.Trigger>
+              <Select.Value placeholder={TRIGGER_TEXT} />
+            </Select.Trigger>
+            <Select.Content />
+          </Select>
+        );
+        const { rerender } = render(<Controlled value={['v900']} />);
+        await open();
+        rerender(<Controlled value={['v900']} />);
+        await waitForFrame();
+        const tops = scrollTo.mock.calls.map(([options]) => options.top);
+        expect(Math.max(...tops)).toBeGreaterThan(0);
+      } finally {
+        restore();
+      }
+    });
+
+    it('lets a keyboard highlight win over a pending highlight scroll', async () => {
+      render(
+        <Select autocomplete virtualized multiple items={ITEMS}>
+          <Select.Trigger>
+            <Select.Value placeholder={TRIGGER_TEXT} />
+          </Select.Trigger>
+          <Select.Content />
+        </Select>
+      );
+      await open();
+      const list = screen.getByRole('listbox');
+      const scrollTo = vi.fn();
+      list.scrollTo = scrollTo;
+      const input = screen.getByPlaceholderText('Search...');
+      fireEvent.change(input, { target: { value: 'Label 73' } });
+      await flushMicrotasks();
+      const option = screen.getByRole('option', { name: 'Label 732' });
+      fireEvent.pointerDown(option);
+      fireEvent.click(option);
+      await flushMicrotasks();
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      const keyboardTop = scrollTo.mock.lastCall?.[0].top;
+      await new Promise(r => requestAnimationFrame(r));
+      expect(keyboardTop).toBeGreaterThan(0);
+      expect(scrollTo.mock.lastCall?.[0].top).toBe(keyboardTop);
+    });
+
     it('scrolls to the item highlighted with the keyboard', async () => {
       render(<VirtualizedSelect />);
       await open();

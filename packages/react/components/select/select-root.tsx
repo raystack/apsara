@@ -219,6 +219,7 @@ export const SelectRoot = (props: SelectRootProps) => {
       const { index, reason } = details;
       if (index < 0) return;
       if (reason === 'keyboard') {
+        cancelAnimationFrame(highlightFrameRef.current);
         scrollToIndexRef.current?.(index);
       } else if (reason === 'none' && scrollToHighlightRef.current) {
         cancelAnimationFrame(highlightFrameRef.current);
