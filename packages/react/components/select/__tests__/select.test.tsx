@@ -749,7 +749,11 @@ describe('Select', () => {
         }
       };
     };
-    const waitForFrame = () => new Promise(r => setTimeout(r, 50));
+    /* The component scrolls in a frame it requested before this one. */
+    const waitForFrame = async () => {
+      await flushMicrotasks();
+      await new Promise(r => requestAnimationFrame(r));
+    };
 
     it('scrolls to the selected item when it opens by default', async () => {
       const { scrollTo, restore } = spyOnScroll();
@@ -799,11 +803,26 @@ describe('Select', () => {
         );
         await open();
         await waitForFrame();
+        expect(scrollTo).toHaveBeenCalled();
         const tops = scrollTo.mock.calls.map(([options]) => options.top);
         expect(tops.every(top => top === 0)).toBe(true);
       } finally {
         restore();
       }
+    });
+
+    it('scrolls to the item highlighted with the keyboard', async () => {
+      render(<VirtualizedSelect />);
+      await open();
+      const list = screen.getByRole('listbox');
+      const scrollTo = vi.fn();
+      list.scrollTo = scrollTo;
+      fireEvent.keyDown(screen.getByPlaceholderText('Search...'), {
+        key: 'ArrowDown'
+      });
+      await flushMicrotasks();
+      expect(scrollTo).toHaveBeenCalled();
+      expect(scrollTo.mock.lastCall?.[0].top).toBeGreaterThan(0);
     });
 
     it('keeps the items as given in manual mode', async () => {

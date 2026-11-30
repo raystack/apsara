@@ -369,7 +369,11 @@ export const SelectRoot = (props: SelectRootProps) => {
           inputValue={providedInputValue}
           defaultInputValue={defaultInputValue}
           onInputValueChange={handleInputValueChange}
-          filter={itemsProp && autocompleteMode === 'auto' ? undefined : null}
+          filter={
+            itemsProp && (autocompleteMode === 'auto' || !isVirtualized)
+              ? undefined
+              : null
+          }
           items={itemValues}
           itemToStringLabel={itemToStringLabel}
           virtualized={isVirtualized}
