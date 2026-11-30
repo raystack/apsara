@@ -21,8 +21,9 @@ Apsara uses `@base-ui/react` 1.9.0 and `@base-ui/utils` 0.5.0.
 
 ### Build
 
-Vite 8 and TypeScript 7 build the package. The exports and the CSS rules
-are the same. An app that uses a bundler needs no change.
+Vite 8 and TypeScript 7 build the package. The runtime exports and the
+CSS Module class names are the same. An app that uses a bundler needs no
+change.
 
 #### Changes
 
@@ -36,6 +37,10 @@ are the same. An app that uses a bundler needs no change.
   `import '@raystack/apsara/style.css'`.
 - The package no longer ships declarations for tests and Figma files, or
   declaration maps.
+- The types of compound components, for example `Tabs` and `Tabs.List`,
+  have no `displayName`. TypeScript 7 does not write it for functions that
+  are not exported. The components still set it at runtime.
+- `normalize.css` is the source file, not a minified copy.
 - `style.css` leaves out the `-moz-` and `-o-` prefixes that no supported
   browser needs. The CSS Module class names are the same.
 - The `DataView` list header and group anchor show their edge when

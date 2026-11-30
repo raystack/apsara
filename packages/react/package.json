@@ -59,16 +59,17 @@
     },
     "./style.css": "./dist/style.css",
     "./style-no-fonts.css": "./dist/style-no-fonts.css",
-    "./normalize.css": "./dist/normalize.css",
+    "./normalize.css": "./normalize.css",
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
+    "normalize.css",
     "README.md"
   ],
   "scripts": {
     "build": "vite build",
-    "dev": "vite build --watch",
+    "dev": "vite build --watch --no-emptyOutDir",
     "typecheck": "tsc --noEmit",
     "check:package": "publint --strict && attw --pack . --exclude-entrypoints style.css style-no-fonts.css normalize.css",
     "lint": "biome check .",
@@ -132,7 +133,6 @@
     "browserslist": "^4.29.6",
     "cssnano": "~7.1.9",
     "dotenv": "^17.2.2",
-    "generic-names": "4.0.0",
     "jsdom": "^31.0.1",
     "lightningcss": "^1.33.0",
     "lucide-react": "^1.45.0",

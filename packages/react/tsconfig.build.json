@@ -2,7 +2,7 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "rootDir": ".",
-    "outDir": "./node_modules/.cache/apsara-types",
+    "outDir": "dist",
     "declaration": true,
     "emitDeclarationOnly": true,
     "declarationMap": false,
