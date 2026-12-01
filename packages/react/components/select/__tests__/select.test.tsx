@@ -650,6 +650,68 @@ describe('Select', () => {
     expect(onRender).not.toHaveBeenCalled();
   });
 
+  it('does not re-render the items when an item is picked or registers', async () => {
+    const onRender = vi.fn();
+    const ContextReader = () => {
+      useSelectContext();
+      onRender();
+      return null;
+    };
+    const reader = <ContextReader />;
+    const Fruits = ({ extra }: { extra?: boolean }) => (
+      <Select autocomplete multiple>
+        <Select.Trigger>
+          <Select.Value placeholder={TRIGGER_TEXT} />
+        </Select.Trigger>
+        <Select.Content>
+          <Select.Item value='apple'>Apple</Select.Item>
+          {extra && <Select.Item value='banana'>Banana</Select.Item>}
+        </Select.Content>
+        {reader}
+      </Select>
+    );
+    const { rerender } = render(<Fruits />);
+    fireEvent.click(screen.getByRole('combobox'));
+    await flushMicrotasks();
+    onRender.mockClear();
+
+    const apple = screen.getByRole('option', { name: 'Apple' });
+    fireEvent.pointerDown(apple);
+    fireEvent.click(apple);
+    await flushMicrotasks();
+    expect(apple).toHaveAttribute('aria-selected', 'true');
+    expect(onRender).not.toHaveBeenCalled();
+
+    rerender(<Fruits extra />);
+    await flushMicrotasks();
+    expect(screen.getByRole('option', { name: 'Banana' })).toBeInTheDocument();
+    expect(onRender).not.toHaveBeenCalled();
+  });
+
+  it('removes a selected item that does not match the search and keeps its label', async () => {
+    render(
+      <Select autocomplete multiple defaultValue={['apple']}>
+        <Select.Trigger>
+          <Select.Value placeholder={TRIGGER_TEXT} />
+        </Select.Trigger>
+        <Select.Content>
+          <Select.Item value='apple'>Apple</Select.Item>
+          <Select.Item value='banana'>Banana</Select.Item>
+        </Select.Content>
+      </Select>
+    );
+    fireEvent.click(screen.getByRole('combobox'));
+    await flushMicrotasks();
+    fireEvent.change(screen.getByPlaceholderText('Search...'), {
+      target: { value: 'ban' }
+    });
+    await flushMicrotasks();
+    expect(screen.queryByRole('option', { name: 'Apple' })).toBeNull();
+    expect(
+      document.querySelector('[data-slot="select-trigger"]')
+    ).toHaveTextContent('Apple');
+  });
+
   describe('Virtualized', () => {
     const ITEMS = Array.from({ length: 1000 }, (_, i) => ({
       value: `v${i}`,

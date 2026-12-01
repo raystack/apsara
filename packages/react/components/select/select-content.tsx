@@ -11,7 +11,7 @@ import { type Radius, radiusStyle } from '../../shared/radius';
 import { useThemeInjection } from '../theme/portal';
 import styles from './select.module.css';
 import { SelectItem } from './select-item';
-import { useSelectContext, useSelectOpen } from './select-root';
+import { useSelectContext, useSelectValue } from './select-root';
 
 /* The height of a one-line item at `--rs-scaling: 1`, used until a row is measured. */
 const ESTIMATED_ROW_HEIGHT = 32;
@@ -22,9 +22,9 @@ function SelectVirtualRows({
 }: {
   scrollElement: HTMLDivElement | null;
 }) {
-  const { labels, scrollToIndexRef, scrollToHighlightRef, inputValue, value } =
+  const { labels, scrollToIndexRef, scrollToHighlightRef, inputValue } =
     useSelectContext();
-  const open = useSelectOpen();
+  const { value, open } = useSelectValue();
   const filteredItems = ComboboxPrimitive.useFilteredItems<string>();
   /* The rows start after the list padding, which scales with the theme. The
      list has no padding while no item matches. */

@@ -33,12 +33,10 @@ interface CommonProps {
 }
 
 interface SelectContextValue extends CommonProps {
-  value?: string | string[];
   inputValue?: string;
   registerItem: (item: ItemType) => void;
   unregisterItem: (value: string) => void;
   multiple: boolean;
-  items: Record<string, ItemType>;
   hasItems?: boolean;
   virtualized?: boolean;
   /** Labels of the root `items`, by value. */
@@ -73,11 +71,21 @@ export const useSelectContext = (): UseSelectContext => {
   };
 };
 
-/* Only the virtualized rows read `open`. In the main context, it would
-   re-render every item on open and close. */
-const SelectOpenContext = createContext(false);
+interface SelectValueContextValue {
+  value?: string | string[];
+  /** The registered `Select.Item`s, by value. */
+  items: Record<string, ItemType>;
+  open: boolean;
+}
 
-export const useSelectOpen = () => useContext(SelectOpenContext);
+/* Every item reads `SelectContext`. State that changes on a pick, a
+   registration, or open and close stays here, so items do not re-render. */
+const SelectValueContext = createContext<SelectValueContextValue>({
+  items: {},
+  open: false
+});
+
+export const useSelectValue = () => useContext(SelectValueContext);
 
 /** Base UI's `eventDetails`, from Combobox when `autocomplete` is set. */
 export type SelectChangeEventDetails =
@@ -255,7 +263,7 @@ export const SelectRoot = (props: SelectRootProps) => {
     state: 'open'
   });
   const [registeredItems, setRegisteredItems] = useState<
-    SelectContextValue['items']
+    SelectValueContextValue['items']
   >({});
 
   const handleValueChange = useCallback(
@@ -309,14 +317,12 @@ export const SelectRoot = (props: SelectRootProps) => {
 
   const contextValue = useMemo(
     () => ({
-      value: computedValue,
       registerItem,
       unregisterItem,
       autocomplete,
       autocompleteMode,
       inputValue,
       multiple,
-      items: registeredItems,
       hasItems: !!itemsProp,
       virtualized: isVirtualized,
       labels,
@@ -324,18 +330,21 @@ export const SelectRoot = (props: SelectRootProps) => {
       scrollToHighlightRef
     }),
     [
-      computedValue,
       registerItem,
       unregisterItem,
       autocomplete,
       autocompleteMode,
       inputValue,
       multiple,
-      registeredItems,
       itemsProp,
       isVirtualized,
       labels
     ]
+  );
+
+  const valueContextValue = useMemo(
+    () => ({ value: computedValue, items: registeredItems, open }),
+    [computedValue, registeredItems, open]
   );
 
   const handleOpenChange = useCallback(
@@ -383,7 +392,9 @@ export const SelectRoot = (props: SelectRootProps) => {
           // @ts-ignore @base-ui/react@1.3.0 ComboboxRootProps types `autoHighlight` as `boolean | undefined`, but the runtime accepts `always | input-change`. Remove when upstream types are corrected.
           autoHighlight='always'
         >
-          <SelectOpenContext value={open}>{children}</SelectOpenContext>
+          <SelectValueContext value={valueContextValue}>
+            {children}
+          </SelectValueContext>
         </ComboboxPrimitive.Root>
       </SelectContext>
     );
@@ -392,7 +403,9 @@ export const SelectRoot = (props: SelectRootProps) => {
   return (
     <SelectContext.Provider value={contextValue}>
       <SelectPrimitive.Root {...commonProps}>
-        <SelectOpenContext value={open}>{children}</SelectOpenContext>
+        <SelectValueContext value={valueContextValue}>
+          {children}
+        </SelectValueContext>
       </SelectPrimitive.Root>
     </SelectContext.Provider>
   );
