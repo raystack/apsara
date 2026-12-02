@@ -13,11 +13,10 @@ export type FilterValueType = string | number | boolean;
 /** Picks the query field (`stringValue`, `numberValue`, `boolValue`) that carries a filter's value. */
 export type FilterDataType = 'string' | 'number' | 'boolean';
 
+/** The filter value: `date` for date filters, `value` for the others. */
 export interface FilterValue {
-  value?: FilterValueType;
-  // values?: Array<string | number>;
-  date?: Date;
-  // dateRange?: DateRange;
+  value?: unknown;
+  date?: unknown;
 }
 
 /** Tests one value of a row against a filter. */

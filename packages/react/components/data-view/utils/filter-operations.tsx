@@ -1,5 +1,3 @@
-import type { FilterFn } from '@tanstack/table-core';
-
 import { dateFilterFns, toDayKey } from '~/shared/date-filters';
 import {
   DateFilterOperatorType,
@@ -84,22 +82,34 @@ export const filterOperationsMap: FilterFunctionsMap = {
   }
 } as const;
 
+/** The part of a table row that a filter reads. */
+export interface FilterableRow {
+  getValue: (columnId: string) => unknown;
+}
+
+/** Tests one row against a filter. */
+export type RowFilterPredicate = (
+  row: FilterableRow,
+  columnId: string,
+  filterValue: FilterValue
+) => boolean;
+
 /**
- * The column filter for an operator. A row whose value is an array matches when
+ * The row filter for an operator. A row whose value is an array matches when
  * any item matches, or with `neq` and `notin` when every item does. An empty
  * array is read as `''`.
  */
 export function getFilterFn(
   type: FilterTypes,
   operator: FilterOperatorTypes
-): FilterFn<unknown> | undefined {
+): RowFilterPredicate | undefined {
   const predicates: Partial<Record<FilterOperatorTypes, FilterPredicate>> =
     filterOperationsMap[type];
   const predicate = predicates[operator];
   if (!predicate) return undefined;
   const matchesEveryItem = operator === 'neq' || operator === 'notin';
 
-  return (row, columnId, filterValue: FilterValue) => {
+  return (row, columnId, filterValue) => {
     const value = row.getValue(columnId);
     if (!Array.isArray(value)) return predicate(value, filterValue);
     const items = value.length > 0 ? value : [''];
