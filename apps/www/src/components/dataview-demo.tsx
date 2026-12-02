@@ -594,7 +594,8 @@ const selectionColumn: DataViewListColumn<Person> = {
       size='small'
       checked={table.getIsAllRowsSelected()}
       indeterminate={
-        table.getIsSomeRowsSelected() && !table.getIsAllRowsSelected()
+        table.getFilteredSelectedRowModel().flatRows.length > 0 &&
+        !table.getIsAllRowsSelected()
       }
       onCheckedChange={checked => table.toggleAllRowsSelected(Boolean(checked))}
       aria-label='Select all people'

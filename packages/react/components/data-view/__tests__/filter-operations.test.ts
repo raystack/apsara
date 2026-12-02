@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { EmptyFilterValue } from '~/types/filters';
 import { queryToTableState, transformToDataViewQuery } from '../utils';
 import {
@@ -43,9 +43,10 @@ describe('filter-operations', () => {
       ['select', 'eq', [], { value: EmptyFilterValue }, true],
       ['multiselect', 'notin', [], { value: [EmptyFilterValue] }, false]
     ] as const)('%s %s %j against %j is %s', (type, operator, cell, filterValue, expected) => {
-      const row = { getValue: () => cell } as never;
       const fn = getFilterFn(type, operator);
-      expect(fn?.(row, 'labels', filterValue as never, vi.fn())).toBe(expected);
+      expect(
+        fn?.({ getValue: () => cell }, 'labels', filterValue as never)
+      ).toBe(expected);
     });
   });
 
@@ -157,8 +158,7 @@ describe('date filters', () => {
     rowValue: unknown
   ) => {
     const fn = getFilterFn('date', operator);
-    const row = { getValue: () => rowValue } as never;
-    return fn?.(row, 'when', { date: filterDate } as never, vi.fn());
+    return fn?.({ getValue: () => rowValue }, 'when', { date: filterDate });
   };
 
   const DAY = new Date(2026, 7, 15);
@@ -215,12 +215,9 @@ describe('stored date filters', () => {
   });
 
   const matches = (stored: unknown, row: string) =>
-    getFilterFn('date', 'eq')?.(
-      { getValue: () => row } as never,
-      'when',
-      { date: stored } as never,
-      vi.fn()
-    );
+    getFilterFn('date', 'eq')?.({ getValue: () => row }, 'when', {
+      date: stored
+    });
 
   it('reads a stored ISO instant as the day the viewer picked', () => {
     process.env.TZ = 'Asia/Kolkata';
@@ -277,10 +274,10 @@ describe('multiselect filter with no option picked', () => {
   });
 
   it('keeps every row when the value is not an array', () => {
-    const row = { getValue: () => 'inactive' } as never;
+    const row = { getValue: () => 'inactive' };
     for (const operator of ['in', 'notin'] as const) {
       const fn = getFilterFn('multiselect', operator);
-      expect(fn?.(row, 'status', { value: 'active' }, vi.fn())).toBe(true);
+      expect(fn?.(row, 'status', { value: 'active' })).toBe(true);
     }
   });
 });
