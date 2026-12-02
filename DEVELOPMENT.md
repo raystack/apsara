@@ -122,7 +122,7 @@ describe('Flex', () => {
 `pnpm build:apsara` runs Vite in library mode (`packages/react/vite.config.ts`) and writes the build to `packages/react/dist/`:
 
 - ESM (`.js`) and CommonJS (`.cjs`), one file per source module, so `'use client'` stays on each file.
-- `style.css` and `style-no-fonts.css`. CSS Module class names use the `[name]_[local]__[hash:base64:5]` pattern. Vite minifies the sheets with Lightning CSS, which also adds the vendor prefixes that the browsers in `build.cssTarget` need. Colors stay as written.
+- `style.css` and `style-no-fonts.css`. CSS Module class names are Vite's default, for example `_root_1l052_1`. The hash comes from the CSS in the file, so a name changes when the file changes. Vite minifies the sheets with Lightning CSS, which also adds the vendor prefixes that the browsers in `build.cssTarget` need. Colors stay as written.
 - Type declarations (`.d.ts` and `.d.cts`). `tsc -p tsconfig.build.json` runs after the ES build, so a type error fails the build.
 
 The package ships `normalize.css` as it is in the source.

@@ -90,13 +90,8 @@ export default defineConfig({
   resolve: { alias: { '~': root } },
   // The JSX runtime stays `react/jsx-runtime` when NODE_ENV is development.
   oxc: { jsx: { development: false } },
-  css: {
-    // Class names carry the file name, and the hash comes from the file path,
-    // so a name changes only when its file or class is renamed.
-    modules: { generateScopedName: '[name]_[local]__[hash:base64:5]' },
-    // Fallbacks for oklch() would add about 11% to style.css (gzip).
-    lightningcss: { exclude: Features.Colors }
-  },
+  // Fallbacks for oklch() would add about 11% to style.css (gzip).
+  css: { lightningcss: { exclude: Features.Colors } },
   build: {
     target: 'esnext',
     sourcemap: true,

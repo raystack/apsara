@@ -21,11 +21,17 @@ Apsara uses `@base-ui/react` 1.9.0 and `@base-ui/utils` 0.5.0.
 
 ### Build
 
-Vite 8 and TypeScript 7 build the package. The runtime exports and the
-CSS Module class names are the same. An app that uses a bundler needs no
-change.
+Vite 8 and TypeScript 7 build the package. The runtime exports are the
+same. An app that uses a bundler and does not select Apsara class names
+needs no change.
 
 #### Changes
+
+- CSS Module class names changed (BREAKING). A name such as
+  `tabs-module_root__U-19e` is now `_root_1l052_1`, and it changes when
+  the component's CSS changes. `style.css` is about 9% smaller (gzip).
+  Select parts with `data-slot`, for example
+  `[data-slot="select-content"]`, not with `[class*="select-module_content"]`.
 
 - `package.json` sets `"type": "module"`. The `import` condition resolves
   to the `.js` ES modules and `.d.ts` types, and `require` resolves to the
@@ -42,7 +48,7 @@ change.
   are not exported. The components still set it at runtime.
 - `normalize.css` is the source file, not a minified copy.
 - `style.css` leaves out the `-moz-` and `-o-` prefixes that no supported
-  browser needs. The CSS Module class names are the same.
+  browser needs.
 - The `DataView` list header and group anchor show their edge when
   content scrolls under them. The minifier
   used to move `animation-timeline` before the `animation` shorthand,
