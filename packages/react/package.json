@@ -125,7 +125,7 @@
     "@base-ui/utils": "~0.5.0",
     "@date-fns/tz": "^1.5.0",
     "@dnd-kit/core": "^6.3.1",
-    "@tanstack/match-sorter-utils": "^8.8.4",
+    "@tanstack/match-sorter-utils": "^9.2.6",
     "@tanstack/react-table": "^9.3.1",
     "@tanstack/react-virtual": "^3.13.13",
     "class-variance-authority": "^0.7.1",
