@@ -25,10 +25,7 @@
     border-color var(--rs-duration-normal) var(--rs-ease-out);
 }
 
-/* Base UI 1.9 renders an unnamed hidden input as 1px and position: fixed, and
-   Chrome gives each one a compositor layer. Zero size avoids that, as Base UI
-   does after mui/base-ui#6049. A required input keeps 1px so the browser can
-   show its validation message. */
+/* TODO: @rohanchkrabrty remove after base ui pr is released */
 .checkbox + input[type="checkbox"]:not([name]):not([required]) {
   width: 0 !important;
   height: 0 !important;
@@ -141,9 +138,6 @@
   opacity: 0;
 }
 
-/* The icon animates, not the indicator. Base UI calls getAnimations() on each
-   indicator that unchecks, and an indicator with a transition makes each call
-   slower as more boxes uncheck: 1,000 boxes at once took 40 seconds. */
 .icon {
   width: 100%;
   height: 100%;
