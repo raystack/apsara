@@ -122,7 +122,7 @@ describe('Flex', () => {
 `pnpm build:apsara` runs Vite in library mode (`packages/react/vite.config.ts`) and writes the build to `packages/react/dist/`:
 
 - ESM (`.js`) and CommonJS (`.cjs`), one file per source module, so `'use client'` stays on each file.
-- `style.css` and `style-no-fonts.css`. CSS Module class names use the `[name]_[local]__[hash:base64:5]` pattern. Do not change it: an app that loads two Apsara versions applies both sheets to a shared class name. Lightning CSS adds the vendor prefixes that the `browserslist` in `package.json` needs, and cssnano 7 minifies the sheets. cssnano 7 writes rules in the same form as the 1.x builds, so an app that loads both drops the duplicate 1.x rules. Colors stay as written.
+- `style.css` and `style-no-fonts.css`. CSS Module class names use the `[name]_[local]__[hash:base64:5]` pattern. Vite minifies the sheets with Lightning CSS, which also adds the vendor prefixes that the browsers in `build.cssTarget` need. Colors stay as written.
 - Type declarations (`.d.ts` and `.d.cts`). `tsc -p tsconfig.build.json` runs after the ES build, so a type error fails the build.
 
 The package ships `normalize.css` as it is in the source.

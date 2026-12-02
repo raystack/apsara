@@ -1,12 +1,8 @@
-import { execFile } from 'node:child_process';
+import { exec } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import browserslist from 'browserslist';
-import cssnano from 'cssnano';
-import { browserslistToTargets, Features, transform } from 'lightningcss';
-import postcss from 'postcss';
+import { Features } from 'lightningcss';
 import { defineConfig, type Plugin } from 'vite';
 import pkg from './package.json' with { type: 'json' };
 
@@ -15,51 +11,21 @@ const externals = [
   ...Object.keys(pkg.dependencies),
   ...Object.keys(pkg.peerDependencies)
 ];
-const targets = browserslistToTargets(browserslist(pkg.browserslist));
 
-/**
- * Adds vendor prefixes with Lightning CSS, then minifies with cssnano 7.
- * cssnano 7 writes rules in the same form as the 1.x builds, so an app that
- * loads 1.x and this version drops the 1.x rules that this version repeats.
- */
-const minifyCss = async (code: string, path: string) => {
-  const prefixed = transform({
-    filename: path,
-    code: Buffer.from(code),
-    targets,
-    // Fallbacks for oklch() would add about 11% to style.css (gzip).
-    exclude: Features.Colors
-  }).code.toString();
-  // `from` lets cssnano read the browserslist in package.json.
-  const result = await postcss([cssnano()]).process(prefixed, { from: path });
-  return result.css;
-};
-
-/**
- * Minifies `style.css` and writes `style-no-fonts.css`. Each output writes
- * its own `style.css`, so this runs after each one.
- */
-const stylesheets = (): Plugin => ({
-  name: 'apsara-stylesheets',
+/** Writes `style-no-fonts.css`: `style.css` without the Google Fonts imports. */
+const noFonts = (): Plugin => ({
+  name: 'apsara-no-fonts',
   apply: 'build',
-  async writeBundle({ dir = '' }) {
-    const path = join(dir, 'style.css');
-    const css = await minifyCss(readFileSync(path, 'utf8'), path);
-    const noFonts = css.replace(
+  writeBundle({ dir = '' }) {
+    const css = readFileSync(join(dir, 'style.css'), 'utf8');
+    const stripped = css.replace(
       /@import "https:\/\/fonts\.googleapis\.com\/[^"]*";/g,
       ''
     );
-    if (noFonts === css) this.error('style.css has no Google Fonts @import.');
-    writeFileSync(path, css);
-    writeFileSync(join(dir, 'style-no-fonts.css'), noFonts);
+    if (stripped === css) this.error('style.css has no Google Fonts @import.');
+    writeFileSync(join(dir, 'style-no-fonts.css'), stripped);
   }
 });
-
-const tsc = join(
-  dirname(createRequire(import.meta.url).resolve('typescript/package.json')),
-  'bin/tsc'
-);
-const execFileAsync = promisify(execFile);
 
 /** Matches a module specifier after `from`, `import(`, or a bare `import`. */
 const SPECIFIER = /(\bfrom\s*|\bimport\s*\(\s*|^import\s*)(['"])([^'"]+)\2/gm;
@@ -76,11 +42,9 @@ const declarations = (): Plugin => ({
   async writeBundle({ dir = '', format }) {
     if (format !== 'es') return;
     // tsc writes the declarations even when it reports a type error.
-    const failed = await execFileAsync(process.execPath, [
-      tsc,
-      '-p',
-      join(root, 'tsconfig.build.json')
-    ]).then(
+    const failed = await promisify(exec)('tsc -p tsconfig.build.json', {
+      cwd: root
+    }).then(
       () => undefined,
       (error: { stdout: string; stderr: string }) => error
     );
@@ -126,14 +90,21 @@ export default defineConfig({
   resolve: { alias: { '~': root } },
   // The JSX runtime stays `react/jsx-runtime` when NODE_ENV is development.
   oxc: { jsx: { development: false } },
-  // The class names stay the same as in the Rollup builds. An app that loads
-  // two Apsara versions applies both sheets to a shared name. The pattern
-  // hashes paths from the working directory, which is this package.
-  css: { modules: { generateScopedName: '[name]_[local]__[hash:base64:5]' } },
+  css: {
+    // Class names carry the file name, and the hash comes from the file path,
+    // so a name changes only when its file or class is renamed.
+    modules: { generateScopedName: '[name]_[local]__[hash:base64:5]' },
+    // Fallbacks for oklch() would add about 11% to style.css (gzip).
+    lightningcss: { exclude: Features.Colors }
+  },
   build: {
     target: 'esnext',
     sourcemap: true,
     minify: false,
+    // Lightning CSS minifies style.css and adds the vendor prefixes that the
+    // browsers in `cssTarget` need.
+    cssMinify: 'lightningcss',
+    cssTarget: ['chrome109', 'firefox115', 'safari15', 'ios15'],
     lib: {
       entry: ['index.tsx', 'icons/index.tsx', 'hooks/index.tsx'],
       cssFileName: 'style'
@@ -146,5 +117,5 @@ export default defineConfig({
       output: { preserveModules: true, exports: 'named' }
     }
   },
-  plugins: [declarations(), stylesheets()]
+  plugins: [declarations(), noFonts()]
 });
