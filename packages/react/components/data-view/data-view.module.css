@@ -1,3 +1,12 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
 /* Toolbar */
 .toolbar {
   padding: var(--rs-space-3) var(--rs-space-7) var(--rs-space-3)
@@ -140,8 +149,11 @@
 /* List renderer (handles both variant="table" and variant="list").
    Implemented with CSS Grid + subgrid: `.listGrid` defines the column tracks
    once; every row/header subgrid-inherits them so cells stay aligned without
-   per-cell width math. */
+   per-cell width math.
+   `flex: 1` takes the height the toolbar leaves in `.root`. `height: 100%`
+   fills a sized wrapper of your own, where `flex` does nothing. */
 .listRoot {
+  flex: 1;
   width: 100%;
   height: 100%;
   overflow: auto;
@@ -364,6 +376,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  /* The same sizing as `.listRoot`. */
+  flex: 1;
   width: 100%;
   height: 100%;
   overflow: auto;

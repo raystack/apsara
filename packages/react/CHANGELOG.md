@@ -232,6 +232,55 @@ preview. Slots are unchanged. See the
   mouse moves over the popup. In a Menubar, keys typed on the trigger
   before that do not reach the input.
 
+### DataView: the root renders an element (BREAKING)
+
+`DataView` renders a `div` with `data-slot="data-view"` around its parts.
+It is a flex column that fills the height of its parent, so the renderer
+takes the height that the toolbar leaves. A `DataView.List` or
+`DataView.Timeline` in a parent with a fixed height no longer overflows it
+by the height of the toolbar. See the
+[upgrade guide](https://apsara.raystack.io/docs/upgrading).
+
+#### Breaking changes
+
+- The toolbar, the renderers and the state parts are children of the root,
+  not of your element. CSS selectors and tests that expect them as direct
+  children, such as `container.firstChild`, need updating.
+- Each child of the root is a flex item in a column. Inline content placed
+  directly in `DataView`, such as chips that `DataView.Custom` returns,
+  stacks and fills the width, and vertical margins between children do not
+  collapse.
+
+#### Other changes
+
+- `DataView` takes `div` props. `className`, `style`, `ref`, `render` and
+  HTML attributes go to the root.
+
+### DataView: filters with no value (BREAKING)
+
+A DataView filter has no value when its value is `''`, `null`,
+`undefined`, an empty array, or a multiselect value that is not an
+array. Such a filter filters no rows and is left out of the query that
+`onQueryChange` receives.
+
+#### Breaking changes
+
+- **A select filter on `''` is no longer sent.** Client mode already
+  ignored it. To filter on empty cells, give the option the value
+  `EmptyFilterValue`.
+- **A multiselect with `dataType` `number` or `boolean` sends
+  `stringValue`.** It joins its options with commas, as a string
+  multiselect does. Before, it sent the array as `numberValue` or
+  `boolValue`. `value` is unchanged.
+- **A multiselect value that is not an array is not sent.** The chip
+  shows it as no option picked. Before, it was sent and hid every row
+  in client mode.
+
+#### Other changes
+
+- Unpicking the last option of a multiselect filter keeps every row.
+  Before, the list went empty and the query sent `in []`.
+
 ## 0.49.0
 
 ### Calendar / DatePicker / RangePicker improvements (PR #819)

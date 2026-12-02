@@ -76,6 +76,7 @@ describe('DataView data-slot contract', () => {
       </DataView>
     );
     expectSlots(container, [
+      'data-view',
       'data-view-list',
       'data-view-list-grid',
       'data-view-list-header',
