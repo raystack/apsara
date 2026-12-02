@@ -1072,7 +1072,7 @@ describe('DataView', () => {
 
   describe('Search and sort', () => {
     interface Task {
-      title: string;
+      title: string | number | null | undefined;
       note: string | null;
     }
     const taskFields: DataViewField<Task>[] = [
@@ -1113,6 +1113,29 @@ describe('DataView', () => {
         { title: 'Task 1', note: null }
       ]);
       expect(rows).toEqual(['Task 1', 'task 2', 'Task 10']);
+    });
+
+    it('sorts number-like text by value', () => {
+      const rows = renderTasks(
+        ['-5', '-10', '1.5', '1.10', '2'].map(title => ({ title, note: null }))
+      );
+      expect(rows).toEqual(['-10', '-5', '1.10', '1.5', '2']);
+    });
+
+    it('sorts mixed numbers and text in one order for any input order', () => {
+      const titles = [-10, -2, '-3', '-3x'];
+      const expected = ['-10', '-3', '-2', '-3x'];
+      for (const order of [titles, [...titles].reverse()]) {
+        const rows = renderTasks(order.map(title => ({ title, note: null })));
+        expect(rows).toEqual(expected);
+      }
+    });
+
+    it('keeps null and undefined values together after the other values', () => {
+      const rows = renderTasks(
+        ['b', null, 'A', undefined].map(title => ({ title, note: null }))
+      );
+      expect(rows).toEqual(['A', 'b', '', '']);
     });
 
     it('renders a row with its own subRows field as a data row', () => {

@@ -246,7 +246,7 @@ Fields, sort and query are the shapes the root takes. The sibling components bel
 
 ### Sort
 
-In client mode, numbers and dates sort by value. Other values sort as text without case, with digits in number order, so `Task 2` comes before `Task 10`.
+In client mode, numbers, text that reads as a number (such as `"-1.5"`), and dates sort by value. Other values sort as text without case, with digits in number order, so `Task 2` comes before `Task 10`. In ascending order, numbers come first, then dates, then text. Rows with a `null` or `undefined` value come last in ascending order and first in descending order.
 
 <auto-type-table name="DataViewSort" />
 

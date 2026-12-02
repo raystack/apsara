@@ -109,17 +109,39 @@ const textCollator = new Intl.Collator(undefined, {
   sensitivity: 'base'
 });
 
-/** Compares numbers and dates by value, and everything else as text without case, with digits in number order. */
+const SORT_RANK = { number: 0, date: 1, text: 2, empty: 3 } as const;
+
+function getSortKey(value: unknown): [rank: number, key: number | string] {
+  if (value === null || value === undefined) return [SORT_RANK.empty, 0];
+  if (typeof value === 'number') {
+    return Number.isNaN(value)
+      ? [SORT_RANK.empty, 0]
+      : [SORT_RANK.number, value];
+  }
+  if (value instanceof Date) {
+    const time = value.getTime();
+    return Number.isNaN(time) ? [SORT_RANK.empty, 0] : [SORT_RANK.date, time];
+  }
+  const text = String(value);
+  const number = text.trim() === '' ? Number.NaN : Number(text);
+  return Number.isFinite(number)
+    ? [SORT_RANK.number, number]
+    : [SORT_RANK.text, text];
+}
+
+/** Sorts numbers and number-like text by value, then dates, then other text without case, then empty values. */
 export function compareValues<TData extends RowData>(
   rowA: DataViewRow<TData>,
   rowB: DataViewRow<TData>,
   columnId: string
 ): number {
-  const a = rowA.getValue(columnId);
-  const b = rowB.getValue(columnId);
-  if (typeof a === 'number' && typeof b === 'number') return a - b;
-  if (a instanceof Date && b instanceof Date) return a.getTime() - b.getTime();
-  return textCollator.compare(String(a ?? ''), String(b ?? ''));
+  const [rankA, a] = getSortKey(rowA.getValue(columnId));
+  const [rankB, b] = getSortKey(rowB.getValue(columnId));
+  if (rankA !== rankB) return rankA - rankB;
+  if (typeof a === 'string' && typeof b === 'string') {
+    return textCollator.compare(a, b);
+  }
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /**
