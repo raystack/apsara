@@ -1,4 +1,4 @@
-import type { Tabs as TabsPrimitive } from '@base-ui/react';
+import type { Tabs as TabsPrimitive, useRender } from '@base-ui/react';
 import type {
   ColumnDef,
   ColumnVisibilityState,
@@ -126,7 +126,7 @@ export interface DataViewField<TData = unknown> {
    */
   filterType?: FilterTypes;
   /**
-   * Value type of a `select` or `multiselect` filter.
+   * Value type of a `select` filter.
    * @default "string"
    */
   dataType?: FilterDataType;
@@ -236,7 +236,8 @@ export interface ViewSpec {
  */
 export type GroupByResolver<TData> = (row: TData) => string;
 
-export interface DataViewProps<TData extends RowData> {
+export interface DataViewProps<TData extends RowData>
+  extends useRender.ComponentProps<'div'> {
   /** The rows to show. */
   data: TData[];
   /** Renderer-agnostic field metadata. Drives filter/sort/group/visibility. */

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { defaultFormatValue } from '~/components/calendar-preview/calendar-preview-root';
+import { defaultFormatValue } from '~/components/calendar/calendar-root';
 import { getAllSlots, getSlot } from '~/test-utils/data-slots';
 import { FilterType } from '~/types/filters';
 import { FilterChip } from '../filter-chip';
@@ -67,11 +67,11 @@ describe('FilterChip', () => {
     it('falls back to the first operation when the type does not have it', async () => {
       expect(
         await operationText(<FilterChip label='Name' operation='in' />)
-      ).toBe('is');
+      ).toBe('contains');
     });
 
     it('shows the first operation when the prop is absent', async () => {
-      expect(await operationText(<FilterChip label='Name' />)).toBe('is');
+      expect(await operationText(<FilterChip label='Name' />)).toBe('contains');
     });
 
     it('reads the operation from a custom list', async () => {
@@ -98,7 +98,7 @@ describe('FilterChip', () => {
     it('falls back to the first operation when the list does not have the default', async () => {
       expect(
         await operationText(<FilterChip label='Name' defaultOperation='in' />)
-      ).toBe('is');
+      ).toBe('contains');
     });
 
     it('prefers the operation prop over the default', async () => {
@@ -265,7 +265,7 @@ describe('FilterChip', () => {
 
       expect(onOperationChange).not.toHaveBeenCalled();
       expect(getSlot(container, 'filter-chip-operation')).toHaveTextContent(
-        'is'
+        'contains'
       );
     });
 
@@ -314,7 +314,7 @@ describe('FilterChip', () => {
 
       const { container } = render(<FilterChip label='Name' />);
       expect(getSlot(container, 'filter-chip-operation')).toHaveTextContent(
-        'is'
+        'contains'
       );
     });
 
@@ -331,7 +331,7 @@ describe('FilterChip', () => {
 
       const { container } = render(<FilterChip label='Name' />);
       expect(getSlot(container, 'filter-chip-operation')).toHaveTextContent(
-        'is'
+        'contains'
       );
     });
 
@@ -891,12 +891,11 @@ describe('FilterChip', () => {
       expect(input).toHaveValue('');
     });
 
-    const isOpen = () =>
-      getSlot(document.body, 'calendar-preview-content') !== null;
+    const isOpen = () => getSlot(document.body, 'calendar-content') !== null;
     const clickDay = (day: string) => {
-      const cell = getAllSlots(document.body, 'calendar-preview-day').find(
+      const cell = getAllSlots(document.body, 'calendar-day').find(
         one =>
-          getSlot(one, 'calendar-preview-day-number')?.textContent === day &&
+          getSlot(one, 'calendar-day-number')?.textContent === day &&
           !one.hasAttribute('data-outside')
       ) as HTMLElement;
       fireEvent.pointerDown(cell);
@@ -961,7 +960,7 @@ describe('FilterChip', () => {
       );
       fireEvent.focus(input);
       expect(
-        getSlot(document.body, 'calendar-preview-content')?.querySelector(
+        getSlot(document.body, 'calendar-content')?.querySelector(
           '.custom-popup'
         )
       ).toBeInTheDocument();
@@ -1045,7 +1044,7 @@ describe('FilterChip', () => {
         />
       );
       fireEvent.click(
-        getSlot(document.body, 'calendar-preview-trigger') as HTMLElement
+        getSlot(document.body, 'calendar-trigger') as HTMLElement
       );
       if (isOpen()) clickDay('12');
       expect(onValueChange).not.toHaveBeenCalled();

@@ -4,7 +4,10 @@ import './normalize.css';
 export { Accordion, type AccordionProps } from './components/accordion';
 export {
   AlertDialog,
-  type AlertDialogContentProps
+  type AlertDialogBodyProps,
+  type AlertDialogContentProps,
+  type AlertDialogFooterProps,
+  type AlertDialogHeaderProps
 } from './components/alert-dialog';
 export { Amount, type AmountProps } from './components/amount';
 export {
@@ -33,51 +36,39 @@ export {
 export { Button, type ButtonProps } from './components/button';
 export {
   Calendar,
+  type CalendarBodyProps,
+  type CalendarCaptionProps,
+  type CalendarChangeDetails,
+  type CalendarChangeReason,
+  type CalendarContentProps,
+  type CalendarDateRange,
+  type CalendarDayProps,
+  type CalendarDaysProps,
+  type CalendarDraftRange,
+  type CalendarField,
+  type CalendarFooterProps,
+  type CalendarGridProps,
+  type CalendarHeaderProps,
+  type CalendarInputInvalidReason,
+  type CalendarInputProps,
+  type CalendarInputValidity,
+  type CalendarLabelProps,
+  type CalendarNavProps,
+  type CalendarOpenChangeDetails,
+  type CalendarPanelProps,
+  type CalendarPeriodViewProps,
   type CalendarProps,
-  type CalendarPropsExtended,
-  DatePicker,
-  type DatePickerProps,
-  type DatePickerSlotProps,
-  type DateRange,
-  RangePicker,
-  type RangePickerProps,
-  type RangePickerSlotProps
-} from './components/calendar';
-export {
-  CalendarPreview,
-  type CalendarPreviewBodyProps,
-  type CalendarPreviewCaptionProps,
-  type CalendarPreviewChangeDetails,
-  type CalendarPreviewChangeReason,
-  type CalendarPreviewContentProps,
-  type CalendarPreviewDateRange,
-  type CalendarPreviewDayProps,
-  type CalendarPreviewDaysProps,
-  type CalendarPreviewDraftRange,
-  type CalendarPreviewField,
-  type CalendarPreviewFooterProps,
-  type CalendarPreviewGridProps,
-  type CalendarPreviewHeaderProps,
-  type CalendarPreviewInputInvalidReason,
-  type CalendarPreviewInputProps,
-  type CalendarPreviewInputValidity,
-  type CalendarPreviewLabelProps,
-  type CalendarPreviewNavProps,
-  type CalendarPreviewOpenChangeDetails,
-  type CalendarPreviewPanelProps,
-  type CalendarPreviewPeriodViewProps,
-  type CalendarPreviewProps,
-  type CalendarPreviewResetProps,
-  type CalendarPreviewScale,
-  type CalendarPreviewScaleProps,
-  type CalendarPreviewScalesProps,
-  type CalendarPreviewScaleValue,
-  type CalendarPreviewSeparatorProps,
-  type CalendarPreviewTriggerProps,
-  type CalendarPreviewWeekdayProps,
+  type CalendarResetProps,
+  type CalendarScale,
+  type CalendarScaleProps,
+  type CalendarScalesProps,
+  type CalendarScaleValue,
+  type CalendarSeparatorProps,
+  type CalendarTriggerProps,
+  type CalendarWeekdayProps,
   type UseCalendarReturn,
   useCalendar
-} from './components/calendar-preview';
+} from './components/calendar';
 export { Callout, type CalloutProps } from './components/callout';
 export {
   Chat,
@@ -167,6 +158,7 @@ export {
   type ContextMenuProps,
   type ContextMenuRadioGroupProps,
   type ContextMenuRadioItemProps,
+  type ContextMenuSubContentProps,
   type ContextMenuSubMenuProps,
   type ContextMenuSubTriggerProps,
   type ContextMenuTriggerProps
@@ -456,6 +448,7 @@ export { Toolbar } from './components/toolbar';
 export {
   Tooltip,
   type TooltipContentProps,
+  type TooltipProviderProps,
   type TooltipTriggerProps
 } from './components/tooltip';
 export {

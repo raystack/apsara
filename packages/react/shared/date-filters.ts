@@ -1,10 +1,5 @@
 import { format, isExists, isValid, parseISO } from 'date-fns';
-import type {
-  DateFilterOperatorType,
-  FilterDataType,
-  FilterTypes
-} from '~/types/filters';
-import { FilterType } from '~/types/filters';
+import type { DateFilterOperatorType, FilterPredicate } from '~/types/filters';
 
 /* `uuuu`, not `yyyy`: year-of-era formats JS year 0 as `'0001'`. */
 const DAY_KEY_FORMAT = 'uuuu-MM-dd';
@@ -54,68 +49,29 @@ const ZONE_ANNOTATION = /(\[[^\]]*\])+$/;
 /* `new Date` rolls an impossible day over, whatever suffix follows it. */
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})/;
 
-/** The part of a table row that a filter predicate reads. */
-export interface FilterableRow {
-  getValue: (columnId: string) => unknown;
-}
-
-/** The filter value: `date` for date filters, `value` for the others. */
-export interface RowFilterValue {
-  value?: unknown;
-  date?: unknown;
-}
-
-export type RowFilterPredicate = (
-  row: FilterableRow,
-  columnId: string,
-  filterValue: RowFilterValue
-) => boolean;
-
 /* An unreadable row cannot be placed before or after a day, so it matches none
    of these. */
 function onDay(
   test: (day: string, filterDay: string) => boolean
-): RowFilterPredicate {
-  return (row, columnId, filterValue) => {
-    const day = toDayKey(row.getValue(columnId));
+): FilterPredicate {
+  return (value, filterValue) => {
+    const day = toDayKey(value);
     const filterDay = toDayKey(filterValue.date);
     return day !== null && filterDay !== null && test(day, filterDay);
   };
 }
 
 /* A row with no readable date is still not the filter's day. */
-const notOnDay: RowFilterPredicate = (row, columnId, filterValue) => {
+const notOnDay: FilterPredicate = (value, filterValue) => {
   const filterDay = toDayKey(filterValue.date);
-  return filterDay !== null && toDayKey(row.getValue(columnId)) !== filterDay;
+  return filterDay !== null && toDayKey(value) !== filterDay;
 };
 
-export const dateFilterFns: Record<DateFilterOperatorType, RowFilterPredicate> =
-  {
-    eq: onDay((day, filterDay) => day === filterDay),
-    neq: notOnDay,
-    lt: onDay((day, filterDay) => day < filterDay),
-    lte: onDay((day, filterDay) => day <= filterDay),
-    gt: onDay((day, filterDay) => day > filterDay),
-    gte: onDay((day, filterDay) => day >= filterDay)
-  };
-
-type TypedFilter = {
-  name: string;
-  _type?: FilterTypes;
-  _dataType?: FilterDataType;
+export const dateFilterFns: Record<DateFilterOperatorType, FilterPredicate> = {
+  eq: onDay((day, filterDay) => day === filterDay),
+  neq: notOnDay,
+  lt: onDay((day, filterDay) => day < filterDay),
+  lte: onDay((day, filterDay) => day <= filterDay),
+  gt: onDay((day, filterDay) => day > filterDay),
+  gte: onDay((day, filterDay) => day >= filterDay)
 };
-
-/* A query from the consumer carries no filter types, and a date filter without
-   one never reaches the date comparisons. Only dates are typed here, because a
-   type changes how string and number filters are sent. A date filter sends
-   its day key as a string. */
-export function withDateFilterTypes<Filter extends TypedFilter>(
-  filters: Filter[],
-  fields: { accessorKey?: unknown; filterType?: FilterTypes }[]
-): Filter[] {
-  return filters.map(filter => {
-    const field = fields.find(f => f.accessorKey === filter.name);
-    if (filter._type || field?.filterType !== FilterType.date) return filter;
-    return { ...filter, _type: FilterType.date, _dataType: 'string' };
-  });
-}

@@ -165,6 +165,92 @@ Apsara renders `Calendar`, `DatePicker` or `RangePicker` now.
 - **A date filter can be cleared.** Clicking the selected day or emptying
   the input clears it, and `onValueChange` receives `''`.
 
+### Menu and ContextMenu: search uses Base UI menu filtering (BREAKING)
+
+Menu, ContextMenu and Menubar search use Base UI's `Menu.FilterProvider`,
+`Menu.Input`, `Menu.List` and `Menu.Empty`. Base UI marks this API as
+preview. Slots are unchanged. See the
+[upgrade guide](https://apsara.raystack.io/docs/upgrading).
+
+#### Breaking changes
+
+- In search mode the trigger has `aria-haspopup="dialog"`, the popup is a
+  `dialog`, the input is a `searchbox` labelled by `searchPlaceholder`
+  (or "Search" when `searchPlaceholder` is empty), and the list is a
+  `menu`. Items keep their menu roles (`menuitem`, `menuitemcheckbox`,
+  `menuitemradio`) instead of `option`. App tests that query
+  `role="option"` or expect `aria-haspopup="menu"` need updating.
+- An item matches by its rendered text, including text in `leadingIcon`
+  and `trailingIcon`, or by its `label` when set. Its `value` no longer
+  matches. Matching ignores case, accents and punctuation.
+- `value` on `Item`, `CheckboxItem`, `LinkItem` and `SubmenuTrigger` (and
+  their ContextMenu parts) has no effect and is deprecated. Use `label`.
+- `MenuProps` no longer has `inputRef`, `contentRef` and
+  `isInitialRender`. The menu never read them. Remove them where you pass
+  them.
+
+#### Other changes
+
+- Group labels stay visible while their group has matches.
+- ArrowLeft in a submenu's search input moves the text cursor instead of
+  closing the submenu.
+- Escape in the root input closes the whole menu, even when a submenu is
+  open on hover.
+- `eventDetails.cancel()` in `onOpenChange` keeps an uncontrolled Menu or
+  ContextMenu open.
+- A searchable menu opened by hover focuses its search input when the
+  mouse moves over the popup. In a Menubar, keys typed on the trigger
+  before that do not reach the input.
+
+### DataView: the root renders an element (BREAKING)
+
+`DataView` renders a `div` with `data-slot="data-view"` around its parts.
+It is a flex column that fills the height of its parent, so the renderer
+takes the height that the toolbar leaves. A `DataView.List` or
+`DataView.Timeline` in a parent with a fixed height no longer overflows it
+by the height of the toolbar. See the
+[upgrade guide](https://apsara.raystack.io/docs/upgrading).
+
+#### Breaking changes
+
+- The toolbar, the renderers and the state parts are children of the root,
+  not of your element. CSS selectors and tests that expect them as direct
+  children, such as `container.firstChild`, need updating.
+- Each child of the root is a flex item in a column. Inline content placed
+  directly in `DataView`, such as chips that `DataView.Custom` returns,
+  stacks and fills the width, and vertical margins between children do not
+  collapse.
+
+#### Other changes
+
+- `DataView` takes `div` props. `className`, `style`, `ref`, `render` and
+  HTML attributes go to the root.
+
+### DataView: filters with no value (BREAKING)
+
+A DataView filter has no value when its value is `''`, `null`,
+`undefined`, an empty array, or a multiselect value that is not an
+array. Such a filter filters no rows and is left out of the query that
+`onQueryChange` receives.
+
+#### Breaking changes
+
+- **A select filter on `''` is no longer sent.** Client mode already
+  ignored it. To filter on empty cells, give the option the value
+  `EmptyFilterValue`.
+- **A multiselect with `dataType` `number` or `boolean` sends
+  `stringValue`.** It joins its options with commas, as a string
+  multiselect does. Before, it sent the array as `numberValue` or
+  `boolValue`. `value` is unchanged.
+- **A multiselect value that is not an array is not sent.** The chip
+  shows it as no option picked. Before, it was sent and hid every row
+  in client mode.
+
+#### Other changes
+
+- Unpicking the last option of a multiselect filter keeps every row.
+  Before, the list went empty and the query sent `in []`.
+
 ## 0.49.0
 
 ### Calendar / DatePicker / RangePicker improvements (PR #819)

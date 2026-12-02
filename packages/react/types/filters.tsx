@@ -13,6 +13,18 @@ export type FilterValueType = string | number | boolean;
 /** Picks the query field (`stringValue`, `numberValue`, `boolValue`) that carries a filter's value. */
 export type FilterDataType = 'string' | 'number' | 'boolean';
 
+/** The filter value: `date` for date filters, `value` for the others. */
+export interface FilterValue {
+  value?: unknown;
+  date?: unknown;
+}
+
+/** Tests one value of a row against a filter. */
+export type FilterPredicate = (
+  value: unknown,
+  filterValue: FilterValue
+) => boolean;
+
 export type FilterOperation = {
   value: string;
   label: string;
@@ -78,9 +90,9 @@ export const filterOperators: FilterOperatorsMap = {
     { value: 'gte', label: 'greater than or equal' }
   ],
   string: [
+    { value: 'contains', label: 'contains' },
     { value: 'eq', label: 'is' },
     { value: 'neq', label: 'is not' },
-    { value: 'contains', label: 'contains' },
     { value: 'starts_with', label: 'starts with' },
     { value: 'ends_with', label: 'ends with' }
   ],

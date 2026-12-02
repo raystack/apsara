@@ -17,7 +17,7 @@ import {
 
 ## Overview
 
-`DataView` owns the data layer: query state (filters, sort, group, search), client or server mode, and row model derivation. It doesn't draw anything itself. You pick the renderer that does, and the same `<DataView>` can host a table, a list, or a free-form view, switchable at runtime without losing query state.
+`DataView` owns the data layer: query state (filters, sort, group, search), client or server mode, and row model derivation. It renders a layout container but draws no data. You pick the renderer that does, and the same `<DataView>` can host a table, a list, or a free-form view, switchable at runtime without losing query state.
 
 This page covers what every renderer shares. The renderers have their own pages:
 
@@ -55,6 +55,8 @@ import {
 </DataView>
 ```
 
+`DataView` renders a flex column that fills the height of its parent. The toolbar takes the height it needs, and the renderer scrolls in the rest. Give the parent a fixed height, or set the height on `DataView` with `className` or `style`. Each child of `DataView` is a flex item, so wrap inline content, such as a row of buttons, in an element.
+
 ## Usage
 
 Everything on this page applies to every renderer. Read it in order: fields and columns come first because the rest of the query model builds on them.
@@ -78,6 +80,12 @@ const tableColumns: DataViewListColumn<Person>[] = [
 ```
 
 The split is what lets one set of filters, sorts, and toggles drive every renderer. Declare capability once on the root; declare presentation per renderer.
+
+### Filter values
+
+A filter has no value when its value is `''`, `null`, `undefined`, an empty array, a date that cannot be read, or a `multiselect` value that is not an array. Such a filter shows its chip, filters no rows, and is left out of the query sent in server mode. A `multiselect` filter has no value while no option is picked. To filter a `select` on empty cells, give the option the value `EmptyFilterValue`, not `''`.
+
+A `multiselect` filter joins its options with commas into `stringValue`, whatever its `dataType`. A `date` or `multiselect` filter from the `query` prop reads its type from the `fields` of `DataView`, not from the `fields` of a renderer.
 
 ### Filter operations
 
@@ -111,6 +119,10 @@ Adding the filter picks the first operation in the list. A list of one renders a
 An operation that the `filterType` does not have works in server mode only. In client mode the rows are filtered by the `filterType`, so a `gt` added to a string field shows a chip and filters nothing.
 
 A filter in the `query` prop whose operation the field does not offer is dropped. It renders no chip, filters no rows in client mode, and is left out of the query sent in server mode. A field that sets no `filterOperations` keeps whatever the query carries. Its chip shows the first operation of the `filterType` when the query carries one the type does not list, and reports nothing, so the query keeps its operation. The check reads the `fields` of `DataView`, so `filterOperations` on the `fields` of a renderer such as `DataView.List` is not checked. Such a filter keeps its chip, which moves to the first operation the renderer's field offers and reports it. A select filter on the empty option carries the operator `empty`, which no list has, and is kept.
+
+### Array fields
+
+A field can hold an array, for example the labels of a ticket. In client mode, a filter tests each item. The row matches when any item matches, so "is any of: urgent" keeps a row with `labels: ["bug", "urgent"]`. With "is not" and "is none of", the row matches when no item matches. An empty array matches the empty option (`EmptyFilterValue`), the same as an empty string. In server mode, your backend decides how to match an array.
 
 ### Search
 
@@ -191,7 +203,7 @@ const listFields = fields.map((f) =>
 
 ### Custom renderer
 
-`DataView.Custom` exposes the full context as a render prop. Use it for cards, kanban, gallery, map, or any non-tabular presentation. Wrap fields in `DataView.DisplayAccess` so the single Display Properties toggle reaches them.
+`DataView.Custom` exposes the full context as a render prop. Use it for cards, kanban, gallery, map, or any non-tabular presentation. Wrap fields in `DataView.DisplayAccess` so the single Display Properties toggle reaches them. To scroll in the height below the toolbar, give the element that `DataView.Custom` returns `flex: 1` and `overflow: auto`.
 
 <Demo data={customPreview} />
 
@@ -299,6 +311,12 @@ A context-driven "Clear Filters" affordance for the empty state. Place it as a s
 ### Slots
 
 Every rendered part carries a stable `data-slot` attribute for [styling and testing](/docs/styling#with-data-slot). Filter chips inside `DataView.Filters` expose the [FilterChip slots](/docs/components/filter-chip#slots); `DataView.Search` exposes the [Search slots](/docs/components/search#slots). Renderer slots live on the [List](/docs/dataview/list#slots) and [Timeline](/docs/dataview/timeline#slots) pages.
+
+**Root**
+
+| Slot | Element |
+|------|---------|
+| `data-view` | Root container around every part |
 
 **Toolbar and filters**
 

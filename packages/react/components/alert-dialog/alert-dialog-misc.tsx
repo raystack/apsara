@@ -9,14 +9,21 @@ import alertDialogStyles from './alert-dialog.module.css';
 
 type FlexProps = ComponentProps<typeof Flex>;
 
-interface AlertDialogStackProps extends FlexProps {
+export interface AlertDialogHeaderProps extends FlexProps {
   /** @default "column" */
   direction?: FlexProps['direction'];
   /** @default 3 */
   gap?: FlexProps['gap'];
 }
 
-interface AlertDialogFooterProps extends FlexProps {
+export interface AlertDialogBodyProps extends FlexProps {
+  /** @default "column" */
+  direction?: FlexProps['direction'];
+  /** @default 3 */
+  gap?: FlexProps['gap'];
+}
+
+export interface AlertDialogFooterProps extends FlexProps {
   /** @default 5 */
   gap?: FlexProps['gap'];
   /** @default "end" */
@@ -26,7 +33,7 @@ interface AlertDialogFooterProps extends FlexProps {
 export const AlertDialogHeader = ({
   className,
   ...props
-}: AlertDialogStackProps) => (
+}: AlertDialogHeaderProps) => (
   <Flex
     direction='column'
     gap={3}
@@ -56,7 +63,7 @@ AlertDialogFooter.displayName = 'AlertDialog.Footer';
 export const AlertDialogBody = ({
   className,
   ...props
-}: AlertDialogStackProps) => (
+}: AlertDialogBodyProps) => (
   <Flex
     direction='column'
     gap={3}

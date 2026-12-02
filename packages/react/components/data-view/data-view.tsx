@@ -1,5 +1,6 @@
 'use client';
 
+import { mergeProps, useRender } from '@base-ui/react';
 import { useControlled } from '@base-ui/utils/useControlled';
 import {
   type ColumnVisibilityState,
@@ -9,6 +10,7 @@ import {
   type Updater,
   useTable
 } from '@tanstack/react-table';
+import { cx } from 'class-variance-authority';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createChangeDetails } from '~/shared/change-details';
 
@@ -24,6 +26,7 @@ import { DataViewTimeline } from './components/timeline';
 import { Toolbar } from './components/toolbar';
 import { DataViewZeroState } from './components/zero-state';
 import { DataViewContext } from './context';
+import styles from './data-view.module.css';
 import {
   DataViewContextType,
   DataViewField,
@@ -70,7 +73,11 @@ function DataViewRoot<TData extends RowData>({
   defaultView,
   view,
   onViewChange,
-  groupByResolvers
+  groupByResolvers,
+  className,
+  render,
+  ref,
+  ...props
 }: DataViewProps<TData>) {
   const defaultTableQuery = useMemo(
     () => getDefaultTableQuery(defaultSort, defaultQuery, fields),
@@ -373,11 +380,25 @@ function DataViewRoot<TData extends RowData>({
     ]
   );
 
+  const element = useRender({
+    defaultTagName: 'div',
+    ref,
+    render,
+    props: mergeProps<'div'>(
+      {
+        className: cx(styles.root, className),
+        'data-slot': 'data-view',
+        children
+      } as useRender.ComponentProps<'div'>,
+      props
+    )
+  });
+
   return (
     <DataViewContext
       value={contextValue as unknown as DataViewContextType<RowData>}
     >
-      {children}
+      {element}
     </DataViewContext>
   );
 }

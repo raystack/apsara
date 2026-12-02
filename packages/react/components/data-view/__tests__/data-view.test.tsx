@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { StrictMode, useState } from 'react';
+import { createRef, StrictMode, useState } from 'react';
 import {
   afterEach,
   beforeAll,
@@ -15,6 +15,7 @@ import { getAllSlots, getSlot } from '~/test-utils/data-slots';
 import type { FilterOperatorTypes } from '~/types/filters';
 // biome-ignore lint/suspicious/noShadowRestrictedNames: legitimate export name
 import { DataView } from '../data-view';
+import styles from '../data-view.module.css';
 import type {
   DataViewField,
   DataViewListColumn,
@@ -122,6 +123,19 @@ const mockColumns: DataViewListColumn<TestData>[] = [
   { accessorKey: 'status', cell: ({ getValue }) => getValue() as string }
 ];
 
+const multiselectFields = mockFields.map(field =>
+  field.accessorKey === 'status'
+    ? {
+        ...field,
+        filterType: 'multiselect' as const,
+        filterOptions: [
+          { label: 'Active', value: 'active' },
+          { label: 'Inactive', value: 'inactive' }
+        ]
+      }
+    : field
+);
+
 const defaultSort = { name: 'name', order: 'asc' as const };
 
 describe('DataView', () => {
@@ -142,6 +156,30 @@ describe('DataView', () => {
         </DataView>
       );
       expect(screen.getByRole('list')).toBeInTheDocument();
+    });
+
+    it('wraps its parts in a root element that takes div props', () => {
+      const ref = createRef<HTMLDivElement>();
+      const { container } = render(
+        <DataView
+          data={mockData}
+          fields={mockFields}
+          defaultSort={defaultSort}
+          ref={ref}
+          className='custom'
+          aria-label='People'
+        >
+          <DataView.Toolbar />
+          <DataView.List variant='table' columns={mockColumns} />
+        </DataView>
+      );
+      const root = getSlot(container, 'data-view');
+      expect(root).toBe(container.firstElementChild);
+      expect(root).toBe(ref.current);
+      expect(root).toHaveClass(styles.root, 'custom');
+      expect(root).toHaveAttribute('aria-label', 'People');
+      expect(root).toContainElement(getSlot(container, 'data-view-toolbar'));
+      expect(root).toContainElement(getSlot(container, 'data-view-list'));
     });
 
     it('provides context to children via useDataView', () => {
@@ -343,7 +381,7 @@ describe('DataView', () => {
           </DataView.Toolbar>
         </DataView>
       );
-      expect(container.firstChild).toBeNull();
+      expect(getSlot(container, 'data-view')).toBeEmptyDOMElement();
     });
 
     it('renders children when data exists', () => {
@@ -589,6 +627,58 @@ describe('DataView', () => {
       expect(getSlot(container, 'filter-chip-operation')).toHaveTextContent(
         'is not'
       );
+    });
+  });
+
+  describe('Array fields', () => {
+    type Ticket = { id: number; title: string; labels: string[] };
+    const tickets: Ticket[] = [
+      { id: 1, title: 'Crash on save', labels: ['bug', 'urgent'] },
+      { id: 2, title: 'Dark mode', labels: ['feature'] },
+      { id: 3, title: 'Fix typo', labels: [] }
+    ];
+    const ticketFields: DataViewField<Ticket>[] = [
+      { accessorKey: 'title', label: 'Title' },
+      {
+        accessorKey: 'labels',
+        label: 'Labels',
+        filterable: true,
+        filterType: 'multiselect',
+        filterOptions: [
+          { label: 'Bug', value: 'bug' },
+          { label: 'Urgent', value: 'urgent' },
+          { label: 'Feature', value: 'feature' }
+        ]
+      }
+    ];
+
+    it.each([
+      ['in', ['Crash on save']],
+      ['notin', ['Dark mode', 'Fix typo']]
+    ] as const)('filters on the items with %s', (operator, titles) => {
+      render(
+        <DataView
+          data={tickets}
+          fields={ticketFields}
+          defaultSort={{ name: 'title', order: 'asc' }}
+          defaultQuery={{
+            filters: [{ name: 'labels', operator, value: ['urgent'] }]
+          }}
+        >
+          <DataView.List
+            columns={[
+              {
+                accessorKey: 'title',
+                cell: ({ getValue }) => String(getValue())
+              }
+            ]}
+          />
+        </DataView>
+      );
+      const shown = tickets
+        .map(ticket => ticket.title)
+        .filter(title => screen.queryByText(title));
+      expect(shown).toEqual(titles);
     });
   });
 
@@ -1238,6 +1328,69 @@ describe('DataView', () => {
       expect(
         document.querySelectorAll('[data-slot="filter-chip"]')
       ).toHaveLength(2);
+    });
+
+    it('keeps every row while a multiselect filter has no option picked', async () => {
+      const user = userEvent.setup();
+      const onQueryChange = vi.fn();
+      render(
+        <DataView
+          data={mockData}
+          fields={multiselectFields}
+          defaultSort={defaultSort}
+          onQueryChange={onQueryChange}
+        >
+          <DataView.Filters />
+          <DataView.List variant='table' columns={mockColumns} />
+        </DataView>
+      );
+      const toggleActive = async () => {
+        const option = await screen.findByRole('option', { name: 'Active' });
+        fireEvent.pointerDown(option);
+        fireEvent.click(option);
+        await act(async () => {
+          await new Promise(resolve => setTimeout(resolve, 0));
+        });
+      };
+
+      await user.click(screen.getByRole('button', { name: /filter/i }));
+      await user.click(await screen.findByRole('menuitem', { name: 'Status' }));
+      expect(screen.getByText('Jane Smith')).toBeInTheDocument();
+      expect(onQueryChange).not.toHaveBeenCalled();
+
+      fireEvent.click(getSlot(document.body, 'filter-chip-value') as Element);
+      await toggleActive();
+      expect(screen.queryByText('Jane Smith')).not.toBeInTheDocument();
+
+      await toggleActive();
+      expect(screen.getByText('Jane Smith')).toBeInTheDocument();
+      expect(onQueryChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ filters: [] }),
+        expect.anything()
+      );
+    });
+
+    it('leaves a multiselect value that is not an array out of the server query', () => {
+      const onQueryChange = vi.fn();
+      render(
+        <DataView
+          data={mockData}
+          fields={multiselectFields}
+          defaultSort={defaultSort}
+          mode='server'
+          defaultQuery={{
+            filters: [{ name: 'status', operator: 'in', value: 'active' }]
+          }}
+          onQueryChange={onQueryChange}
+        >
+          <DataView.Filters />
+        </DataView>
+      );
+      expect(getSlot(document.body, 'filter-chip')).toBeInTheDocument();
+      expect(onQueryChange).toHaveBeenCalledWith(
+        expect.objectContaining({ filters: [] }),
+        expect.anything()
+      );
     });
 
     it('calls onQueryChange in server mode after query change', async () => {

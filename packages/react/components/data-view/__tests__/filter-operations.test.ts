@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { EmptyFilterValue } from '~/types/filters';
 import { queryToTableState, transformToDataViewQuery } from '../utils';
 import {
   getDataType,
@@ -13,6 +14,39 @@ describe('filter-operations', () => {
       expect(typeof getFilterFn('string', 'contains')).toBe('function');
       expect(typeof getFilterFn('number', 'gte')).toBe('function');
       expect(typeof getFilterFn('select', 'eq')).toBe('function');
+    });
+  });
+
+  describe('array values', () => {
+    const labels = ['bug', 'urgent'];
+
+    it.each([
+      ['multiselect', 'in', labels, { value: ['urgent'] }, true],
+      ['multiselect', 'in', labels, { value: ['feature'] }, false],
+      ['multiselect', 'notin', labels, { value: ['urgent'] }, false],
+      ['multiselect', 'notin', labels, { value: ['feature'] }, true],
+      ['select', 'eq', labels, { value: 'urgent' }, true],
+      ['select', 'neq', labels, { value: 'urgent' }, false],
+      ['string', 'eq', labels, { value: 'Urgent' }, true],
+      ['string', 'neq', labels, { value: 'bug' }, false],
+      ['string', 'contains', labels, { value: 'URG' }, true],
+      ['string', 'contains', labels, { value: 'g,u' }, false],
+      ['number', 'eq', [1, 3], { value: 3 }, true],
+      ['number', 'neq', [1, 3], { value: 3 }, false],
+      [
+        'date',
+        'neq',
+        ['2026-08-14', '2026-08-15'],
+        { date: '2026-08-15' },
+        false
+      ],
+      ['select', 'eq', [], { value: EmptyFilterValue }, true],
+      ['multiselect', 'notin', [], { value: [EmptyFilterValue] }, false]
+    ] as const)('%s %s %j against %j is %s', (type, operator, cell, filterValue, expected) => {
+      const fn = getFilterFn(type, operator);
+      expect(
+        fn?.({ getValue: () => cell }, 'labels', filterValue as never)
+      ).toBe(expected);
     });
   });
 
@@ -88,6 +122,16 @@ describe('filter-operations', () => {
         operator: 'eq'
       });
       expect(v.numberValue).toBe(42);
+    });
+
+    it('joins multiselect options into stringValue for any dataType', () => {
+      const v = getFilterValue({
+        value: [1, 2],
+        dataType: 'number',
+        filterType: 'multiselect',
+        operator: 'in'
+      });
+      expect(v).toEqual({ value: [1, 2], stringValue: '1,2' });
     });
   });
 
@@ -211,6 +255,41 @@ describe('date filter with no value', () => {
   });
 
   it('is dropped from the emitted query', () => {
+    expect(transformToDataViewQuery(query).filters).toEqual([]);
+  });
+});
+
+describe('multiselect filter with no option picked', () => {
+  // `_type` is left out, as in a filter read from the `query` prop.
+  const query = {
+    filters: [{ name: 'status', operator: 'in', value: [] }]
+  } as never;
+
+  it('is dropped from the table state', () => {
+    expect(queryToTableState(query).columnFilters).toEqual([]);
+  });
+
+  it('is dropped from the emitted query', () => {
+    expect(transformToDataViewQuery(query).filters).toEqual([]);
+  });
+
+  it('keeps every row when the value is not an array', () => {
+    const row = { getValue: () => 'inactive' };
+    for (const operator of ['in', 'notin'] as const) {
+      const fn = getFilterFn('multiselect', operator);
+      expect(fn?.(row, 'status', { value: 'active' })).toBe(true);
+    }
+  });
+});
+
+describe('select filter with no value', () => {
+  it('is dropped from the emitted query', () => {
+    const query = {
+      filters: [
+        { name: 'status', operator: 'eq', value: '', _type: 'select' },
+        { name: 'team', operator: 'eq', value: null, _type: 'select' }
+      ]
+    } as never;
     expect(transformToDataViewQuery(query).filters).toEqual([]);
   });
 });

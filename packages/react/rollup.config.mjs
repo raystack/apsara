@@ -20,30 +20,23 @@ const FONT_IMPORT =
  * the finished asset rather than compiled again, so the two can only differ by
  * the font imports. Must be ordered after the `postcss()` that extracts `from`.
  */
-const emitFontFreeCss = ({ from, to }) => {
-  let emitted = false;
-  return {
-    name: 'apsara-font-free-css',
-    generateBundle(_options, bundle) {
-      const asset = bundle[from];
-      if (!asset) return;
-      const source = asset.source.toString();
-      const stripped = source.replace(FONT_IMPORT, '');
-      // A miss fails the build rather than publishing a `no-fonts` sheet that
-      // still calls out to Google.
-      if (stripped === source) {
-        this.error(`${from} carries no Google Fonts @import to strip.`);
-      }
-      this.emitFile({ type: 'asset', fileName: to, source: stripped });
-      emitted = true;
-    },
-    closeBundle() {
-      if (!emitted) {
-        this.error(`${from} was never extracted, so ${to} is missing.`);
-      }
+const emitFontFreeCss = ({ from, to }) => ({
+  name: 'apsara-font-free-css',
+  generateBundle(_options, bundle) {
+    const asset = bundle[from];
+    if (!asset) {
+      this.error(`${from} was never extracted, so ${to} is missing.`);
     }
-  };
-};
+    const source = asset.source.toString();
+    const stripped = source.replace(FONT_IMPORT, '');
+    // A miss fails the build rather than publishing a `no-fonts` sheet that
+    // still calls out to Google.
+    if (stripped === source) {
+      this.error(`${from} carries no Google Fonts @import to strip.`);
+    }
+    this.emitFile({ type: 'asset', fileName: to, source: stripped });
+  }
+});
 
 /** Matches a quoted `~/` module specifier. */
 const ALIAS_SPECIFIER = /(['"])~\/[^'"]+\1/g;
@@ -55,33 +48,42 @@ const ALIAS_SPECIFIER = /(['"])~\/[^'"]+\1/g;
  * tsc-alias would otherwise rewrite to `node_modules/@types/react`. Fails the
  * build if a specifier is left. Must be ordered after `typescript()`.
  */
-const resolveDeclarationAliases = () => ({
-  name: 'apsara-declaration-aliases',
-  async closeBundle() {
-    await replaceTscAliasPaths({
-      configFile: 'tsconfig.alias.json',
-      outDir: 'dist'
-    });
-    const leaks = [];
-    const declarations = readdirSync('dist', { recursive: true }).filter(
-      fileName => fileName.endsWith('.d.ts')
-    );
-    for (const fileName of declarations) {
-      readFileSync(join('dist', fileName), 'utf8')
-        .split('\n')
-        .forEach((line, index) => {
-          for (const [specifier] of line.matchAll(ALIAS_SPECIFIER)) {
-            leaks.push(`dist/${fileName}:${index + 1} ${specifier}`);
-          }
-        });
-    }
-    if (leaks.length > 0) {
-      this.error(
-        `Declarations still import through the ~/ alias:\n${leaks.join('\n')}`
+const resolveDeclarationAliases = () => {
+  // Rollup also calls `closeBundle` after a failed build. An error thrown
+  // there replaces the error that failed the build.
+  let failed = false;
+  return {
+    name: 'apsara-declaration-aliases',
+    buildEnd(error) {
+      failed = Boolean(error);
+    },
+    async closeBundle() {
+      if (failed) return;
+      await replaceTscAliasPaths({
+        configFile: 'tsconfig.alias.json',
+        outDir: 'dist'
+      });
+      const leaks = [];
+      const declarations = readdirSync('dist', { recursive: true }).filter(
+        fileName => fileName.endsWith('.d.ts')
       );
+      for (const fileName of declarations) {
+        readFileSync(join('dist', fileName), 'utf8')
+          .split('\n')
+          .forEach((line, index) => {
+            for (const [specifier] of line.matchAll(ALIAS_SPECIFIER)) {
+              leaks.push(`dist/${fileName}:${index + 1} ${specifier}`);
+            }
+          });
+      }
+      if (leaks.length > 0) {
+        this.error(
+          `Declarations still import through the ~/ alias:\n${leaks.join('\n')}`
+        );
+      }
     }
-  }
-});
+  };
+};
 
 const createPlugins = ({ rootDir, declarationDir }) => [
   // Externalize all dependencies and peer dependencies
@@ -93,7 +95,7 @@ const createPlugins = ({ rootDir, declarationDir }) => [
     optDeps: true,
     // Note: Include deps with subpaths that need to be externalized in include array.
     // https://github.com/Septh/rollup-plugin-node-externals?tab=readme-ov-file#1-this-plugin-is-smart
-    include: ['react/jsx-runtime', 'react-dom/client', /^dayjs\/plugin\/.*/]
+    include: ['react/jsx-runtime', 'react-dom/client']
   }),
   nodeResolve(),
   commonjs(),
@@ -116,6 +118,10 @@ const createPlugins = ({ rootDir, declarationDir }) => [
   tsconfigPaths(),
   typescript({
     tsconfig: 'tsconfig.json',
+    // The plugin reports type errors as warnings and leaves out the
+    // declaration file of a module it cannot type. Watch mode keeps writing,
+    // so a type error does not stop `pnpm dev`.
+    noEmitOnError: !process.env.ROLLUP_WATCH,
     declaration: true,
     rootDir: rootDir,
     declarationDir: declarationDir
@@ -162,13 +168,7 @@ const rollupConfig = configs.map(conf => {
         sourcemap: true,
         exports: 'named',
         preserveModules: true,
-        preserveModulesRoot: conf.inputPath,
-        paths: id => {
-          if (id === 'dayjs') return 'dayjs/esm/index.js';
-          if (id.startsWith('dayjs/plugin/'))
-            return `${id.replace('dayjs/plugin/', 'dayjs/esm/plugin/')}/index.js`;
-          return id;
-        }
+        preserveModulesRoot: conf.inputPath
       },
       {
         dir: conf.outputPath,
