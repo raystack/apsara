@@ -25,6 +25,15 @@
     border-color var(--rs-duration-normal) var(--rs-ease-out);
 }
 
+/* Base UI 1.9 renders an unnamed hidden input as 1px and position: fixed, and
+   Chrome gives each one a compositor layer. Zero size avoids that, as Base UI
+   does after mui/base-ui#6049. A required input keeps 1px so the browser can
+   show its validation message. */
+.checkbox + input[type="checkbox"]:not([name]):not([required]) {
+  width: 0 !important;
+  height: 0 !important;
+}
+
 /* Size variants */
 .medium {
   width: var(--rs-space-5);
@@ -65,7 +74,7 @@
 
 .checkbox[data-checked] {
   background: var(--rs-color-background-accent-emphasis);
-  border: none;
+  border-style: none;
 }
 
 .checkbox[data-checked]:hover {
@@ -75,13 +84,13 @@
 /* Indeterminate state */
 .checkbox[data-indeterminate] {
   background: var(--rs-color-background-neutral-tertiary);
-  border: none;
+  border-style: none;
 }
 
 /* A5: Indeterminate hover visual feedback */
 .checkbox[data-indeterminate]:hover {
   background: var(--rs-color-background-neutral-secondary);
-  border: none;
+  border-style: none;
 }
 
 /* A2: Read-only styling */
@@ -109,14 +118,14 @@
 .checkbox[data-disabled][data-checked],
 .checkbox[data-disabled][data-checked]:hover {
   background: var(--rs-color-background-accent-emphasis);
-  border: none;
+  border-style: none;
 }
 
 /* A4: Preserve indeterminate state when disabled */
 .checkbox[data-disabled][data-indeterminate],
 .checkbox[data-disabled][data-indeterminate]:hover {
   background: var(--rs-color-background-neutral-tertiary);
-  border: none;
+  border-style: none;
 }
 
 .indicator {
