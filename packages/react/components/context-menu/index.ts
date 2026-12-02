@@ -1,5 +1,8 @@
 export { ContextMenu } from './context-menu';
-export type { ContextMenuContentProps } from './context-menu-content';
+export type {
+  ContextMenuContentProps,
+  ContextMenuSubContentProps
+} from './context-menu-content';
 export type {
   ContextMenuCheckboxItemProps,
   ContextMenuItemProps,
