@@ -48,7 +48,6 @@ const declarations = (): Plugin => ({
     for (const file of files.filter(file => file.endsWith('.d.ts'))) {
       const path = join(dir, file);
       const esm = readFileSync(path, 'utf8')
-        // The CSS ships as style.css.
         .replace(/^import '[^']+\.css';\n/m, '')
         .replace(SPECIFIER, (match, prefix, quote, specifier: string) => {
           // Watch mode keeps the declarations of deleted modules, and their

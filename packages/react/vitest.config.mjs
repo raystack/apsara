@@ -27,7 +27,6 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'vm',
-          // One jsdom per worker, with each file in its own VM context.
           pool: 'vmThreads',
           exclude: [...configDefaults.exclude, ...forkOnly]
         }

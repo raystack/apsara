@@ -13,7 +13,6 @@ const { sideEffects } = JSON.parse(
   readFileSync(join(PACKAGE_ROOT, 'package.json'), 'utf8')
 ) as { sideEffects?: boolean | string[] };
 
-/** Reads `sideEffects` the way an app's bundler does: `*.css` globs match file names. */
 const hasSideEffects = (id: string) =>
   Array.isArray(sideEffects)
     ? sideEffects.some(glob =>
