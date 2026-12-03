@@ -9,7 +9,7 @@ import { ComponentProps, Fragment, ReactNode } from 'react';
 import { Label, type LabelProps } from '../label';
 import { getMatch } from '../menu/utils';
 import styles from './select.module.css';
-import { useSelectContext } from './select-root';
+import { useSelectContext, useSelectValue } from './select-root';
 
 export interface SelectGroupProps extends SelectPrimitive.Group.Props {}
 
@@ -73,8 +73,9 @@ export function SelectEmpty({
   children,
   ...props
 }: SelectEmptyProps) {
-  const { autocomplete, autocompleteMode, items, inputValue, virtualized } =
+  const { autocomplete, autocompleteMode, inputValue, virtualized } =
     useSelectContext();
+  const { items } = useSelectValue();
 
   /* Virtualized items do not register, and Base UI's Empty counts the root
      `items` they come from. */

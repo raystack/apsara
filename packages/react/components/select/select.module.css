@@ -263,22 +263,13 @@
   padding: var(--apsara-select-padding);
 }
 
-/*
-  Empty state matches:
-   1. Completely empty container
-   2. Container where all .item children have data-hidden="true"
-*/
-.comboboxContent:not(.virtualList):empty,
-.comboboxContent:not(.virtualList):not(
-    :has(.menuitem:not([data-hidden="true"]))
-  ),
+/* The list has no padding while it has no item. */
+.comboboxContent:not(.virtualList):not(:has(.menuitem)),
 .virtualList:not(:has(.virtualRows)) {
   padding: 0;
 }
 
-.content:has(.comboboxContent:empty) .comboboxInput,
-.content:has(.comboboxContent:not(:has(.menuitem:not([data-hidden="true"]))))
-  .comboboxInput {
+.content:has(.comboboxContent:not(:has(.menuitem))) .comboboxInput {
   border-bottom: none;
 }
 
@@ -301,10 +292,6 @@
 
 .comboboxInput:focus {
   outline: none;
-}
-
-.hidden {
-  display: none;
 }
 
 .itemText {

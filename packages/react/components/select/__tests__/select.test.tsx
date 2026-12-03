@@ -1,11 +1,16 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import labelStyles from '../../label/label.module.css';
 import { Select } from '../select';
 import { SelectRootProps, useSelectContext } from '../select-root';
+
+vi.mock('../select-root', async importOriginal => {
+  const actual = await importOriginal<typeof import('../select-root')>();
+  return { ...actual, useSelectContext: vi.fn(actual.useSelectContext) };
+});
 
 // Mock scrollIntoView for test environment
 Object.defineProperty(Element.prototype, 'scrollIntoView', {
@@ -648,6 +653,101 @@ describe('Select', () => {
     });
     await flushMicrotasks();
     expect(onRender).not.toHaveBeenCalled();
+  });
+
+  it('does not re-render the items when an item is picked or registers', async () => {
+    const onRender = vi.fn();
+    const ContextReader = () => {
+      useSelectContext();
+      onRender();
+      return null;
+    };
+    const reader = <ContextReader />;
+    const Fruits = ({ extra }: { extra?: boolean }) => (
+      <Select autocomplete multiple>
+        <Select.Trigger>
+          <Select.Value placeholder={TRIGGER_TEXT} />
+        </Select.Trigger>
+        <Select.Content>
+          <Select.Item value='apple'>Apple</Select.Item>
+          {extra && <Select.Item value='banana'>Banana</Select.Item>}
+        </Select.Content>
+        {reader}
+      </Select>
+    );
+    const { rerender } = render(<Fruits />);
+    fireEvent.click(screen.getByRole('combobox'));
+    await flushMicrotasks();
+    onRender.mockClear();
+
+    const apple = screen.getByRole('option', { name: 'Apple' });
+    fireEvent.pointerDown(apple);
+    fireEvent.click(apple);
+    await flushMicrotasks();
+    expect(apple).toHaveAttribute('aria-selected', 'true');
+    expect(onRender).not.toHaveBeenCalled();
+
+    rerender(<Fruits extra />);
+    await flushMicrotasks();
+    expect(screen.getByRole('option', { name: 'Banana' })).toBeInTheDocument();
+    expect(onRender).not.toHaveBeenCalled();
+  });
+
+  it('does not re-render the items when a controlled value changes', async () => {
+    const values = Array.from({ length: 20 }, (_, i) => `v${i}`);
+    const Controlled = () => {
+      const [value, setValue] = useState<string[]>([]);
+      return (
+        <Select autocomplete multiple value={value} onValueChange={setValue}>
+          <Select.Trigger>
+            <Select.Value placeholder={TRIGGER_TEXT} />
+          </Select.Trigger>
+          <Select.Content>
+            {values.map(v => (
+              <Select.Item key={v} value={v}>
+                {v}
+              </Select.Item>
+            ))}
+          </Select.Content>
+        </Select>
+      );
+    };
+    render(<Controlled />);
+    fireEvent.click(screen.getByRole('combobox'));
+    await flushMicrotasks();
+    const contextReads = vi.mocked(useSelectContext);
+    contextReads.mockClear();
+
+    const option = screen.getByRole('option', { name: 'v0' });
+    fireEvent.pointerDown(option);
+    fireEvent.click(option);
+    await flushMicrotasks();
+    expect(option).toHaveAttribute('aria-selected', 'true');
+    expect(contextReads.mock.calls.length).toBeLessThan(values.length);
+  });
+
+  it('removes a selected item that does not match the search and keeps its label', async () => {
+    render(
+      <Select autocomplete multiple defaultValue={['apple']}>
+        <Select.Trigger>
+          <Select.Value placeholder={TRIGGER_TEXT} />
+        </Select.Trigger>
+        <Select.Content>
+          <Select.Item value='apple'>Apple</Select.Item>
+          <Select.Item value='banana'>Banana</Select.Item>
+        </Select.Content>
+      </Select>
+    );
+    fireEvent.click(screen.getByRole('combobox'));
+    await flushMicrotasks();
+    fireEvent.change(screen.getByPlaceholderText('Search...'), {
+      target: { value: 'ban' }
+    });
+    await flushMicrotasks();
+    expect(screen.queryByRole('option', { name: 'Apple' })).toBeNull();
+    expect(
+      document.querySelector('[data-slot="select-trigger"]')
+    ).toHaveTextContent('Apple');
   });
 
   describe('Virtualized', () => {

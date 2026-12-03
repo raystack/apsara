@@ -5,7 +5,7 @@ import {
   Select as SelectPrimitive
 } from '@base-ui/react';
 import { cx } from 'class-variance-authority';
-import { ReactNode, useLayoutEffect } from 'react';
+import { memo, ReactNode, useLayoutEffect } from 'react';
 import { Checkbox } from '../checkbox';
 import { getMatch } from '../menu/utils';
 import { Text } from '../text';
@@ -23,7 +23,7 @@ export interface SelectItemProps extends SelectPrimitive.Item.Props {
   index?: number;
 }
 
-export function SelectItem({
+function SelectItemInner({
   className,
   children,
   value: providedValue,
@@ -39,18 +39,11 @@ export function SelectItem({
     unregisterItem,
     autocomplete,
     inputValue,
-    value: selectValue,
     shouldFilter,
     hasItems,
     multiple,
     virtualized
   } = useSelectContext();
-
-  const isSelected = multiple
-    ? selectValue?.includes(value)
-    : value === selectValue;
-  const isMatched = getMatch(value, children, inputValue);
-  const isHidden = shouldFilter && !hasItems && isSelected && !isMatched;
 
   const element =
     typeof children === 'string' ? (
@@ -96,7 +89,7 @@ export function SelectItem({
     };
   }, [value, children, registerItem, unregisterItem, leadingIcon, virtualized]);
 
-  if (shouldFilter && !hasItems && !isMatched && !isSelected) {
+  if (shouldFilter && !hasItems && !getMatch(value, children, inputValue)) {
     return null;
   }
 
@@ -108,10 +101,9 @@ export function SelectItem({
     <ItemPrimitive
       value={value}
       {...(autocomplete && { index })}
-      className={cx(styles.menuitem, className, isHidden && styles.hidden)}
-      data-hidden={isHidden || undefined}
+      className={cx(styles.menuitem, className)}
       data-slot='select-item'
-      disabled={disabled || isHidden}
+      disabled={disabled}
       {...props}
       render={(renderProps, state) => (
         <div {...renderProps}>
@@ -122,4 +114,6 @@ export function SelectItem({
     />
   );
 }
+/* A controlled parent re-renders on each pick and creates new item elements. */
+export const SelectItem = memo(SelectItemInner);
 SelectItem.displayName = 'Select.Item';
