@@ -12,6 +12,7 @@ import { useThemeInjection } from '../theme/portal';
 import styles from './select.module.css';
 import { SelectItem } from './select-item';
 import { useSelectContext, useSelectOpen } from './select-root';
+import type { SelectOption } from './types';
 
 /* The height of a one-line item at `--rs-scaling: 1`, used until a row is measured. */
 const ESTIMATED_ROW_HEIGHT = 32;
@@ -22,10 +23,10 @@ function SelectVirtualRows({
 }: {
   scrollElement: HTMLDivElement | null;
 }) {
-  const { labels, scrollToIndexRef, scrollToHighlightRef, inputValue, value } =
+  const { scrollToIndexRef, scrollToHighlightRef, inputValue, value } =
     useSelectContext();
   const open = useSelectOpen();
-  const filteredItems = ComboboxPrimitive.useFilteredItems<string>();
+  const filteredItems = ComboboxPrimitive.useFilteredItems<SelectOption>();
   /* The rows start after the list padding, which scales with the theme. The
      list has no padding while no item matches. */
   const hasRows = filteredItems.length > 0;
@@ -87,7 +88,7 @@ function SelectVirtualRows({
     if (!isReady) openScrollPendingRef.current = false;
     if (!openScrollPendingRef.current) return;
     const selected = new Set(Array.isArray(value) ? value : [value]);
-    const index = filteredItems.findIndex(item => selected.has(item));
+    const index = filteredItems.findIndex(item => selected.has(item.value));
     if (index < 0) {
       openScrollPendingRef.current = false;
       return;
@@ -110,8 +111,7 @@ function SelectVirtualRows({
       data-slot='select-virtual-rows'
     >
       {virtualizer.getVirtualItems().map(row => {
-        const value = filteredItems[row.index];
-        const label = labels.get(value) ?? value;
+        const { value, label } = filteredItems[row.index];
         return (
           <SelectItem
             key={value}

@@ -41,7 +41,7 @@ interface SelectContextValue extends CommonProps {
   items: Record<string, ItemType>;
   hasItems?: boolean;
   virtualized?: boolean;
-  /** Labels of the root `items`, by value. */
+  /** Labels of the root `items`, by value. `Select.Value` reads them. */
   labels: Map<string, string>;
   scrollToIndexRef: RefObject<((index: number) => void) | null>;
   scrollToHighlightRef: RefObject<boolean>;
@@ -204,14 +204,19 @@ export const SelectRoot = (props: SelectRootProps) => {
       ),
     [itemsProp]
   );
-  const itemValues = useMemo(() => options?.map(o => o.value), [options]);
+  const collection = useMemo(
+    () =>
+      options &&
+      ComboboxPrimitive.createItems(options, {
+        getValue: option => option.value,
+        getLabel: option => option.label
+      }),
+    [options]
+  );
+  /* `Select.Value` reads it for selected items that are not rendered. */
   const labels = useMemo(
     () => new Map(options?.map(o => [o.value, o.label])),
     [options]
-  );
-  const itemToStringLabel = useMemo(
-    () => (options ? (value: string) => labels.get(value) ?? value : undefined),
-    [options, labels]
   );
   /* Virtualized rows come from `items`. Without it, the children render as usual. */
   const isVirtualized = !!autocomplete && virtualized && !!itemsProp;
@@ -387,8 +392,7 @@ export const SelectRoot = (props: SelectRootProps) => {
               ? undefined
               : null
           }
-          items={itemValues}
-          itemToStringLabel={itemToStringLabel}
+          items={collection}
           virtualized={isVirtualized}
           onItemHighlighted={isVirtualized ? handleItemHighlighted : undefined}
           loopFocus={false}
