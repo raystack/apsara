@@ -95,7 +95,7 @@ Run these from `packages/react/`:
 | `pnpm test:coverage` | Run tests with a coverage report |
 | `pnpm lint:fix` | Fix lint issues |
 | `pnpm typecheck` | Check types |
-| `pnpm check:package` | Check the built package's exports and types with publint and arethetypeswrong |
+| `pnpm check:package` | Check the package exports and types |
 
 Run `pnpm dev` in `apps/www/` to start only the docs site.
 
@@ -118,15 +118,7 @@ describe('Flex', () => {
 
 ## Build
 
-`pnpm build:apsara` runs Vite in library mode (`packages/react/vite.config.ts`) and writes the build to `packages/react/dist/`:
-
-- ESM (`.js`) and CommonJS (`.cjs`), one file per source module, so `'use client'` stays on each file.
-- `style.css` and `style-no-fonts.css`. CSS Module class names are Vite's default, for example `_root_1l052_1`. The hash comes from the CSS in the file, so a name changes when the file changes. Vite minifies the sheets with Lightning CSS, which also adds the vendor prefixes that the browsers in `build.cssTarget` need. Colors stay as written.
-- Type declarations (`.d.ts` and `.d.cts`). `tsc -p tsconfig.build.json` runs after the ES build, so a type error fails the build.
-
-The package ships `normalize.css` as it is in the source.
-
-`pnpm dev` runs the same build in watch mode. It does not empty `dist/`, so the files of a deleted module stay until the next `pnpm build`. Turbo caches `pnpm build:apsara`, so a build with no changes restores `dist/` from the cache.
+`pnpm build:apsara` runs Vite in library mode (`packages/react/vite.config.ts`) and writes ESM and CommonJS builds, type declarations, and CSS to `packages/react/dist/`. `pnpm dev` runs the same build in watch mode.
 
 ## Icons
 
