@@ -279,7 +279,7 @@ export function DataViewMultiViewDemo() {
 }
 
 export function DataViewEmptyZeroDemo() {
-  const [filtered, setFiltered] = useState(false);
+  const [filtered] = useState(false);
   return (
     <Flex direction='column' gap={4} style={{ width: '100%' }}>
       <div style={{ height: 400 }}>
