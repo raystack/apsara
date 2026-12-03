@@ -6,6 +6,9 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],
     globals: true,
+    pool: 'vmForks',
+    // VM contexts leak memory, so a worker restarts when it passes this.
+    vmMemoryLimit: '250MB',
     css: {
       modules: {
         classNameStrategy: 'stable'

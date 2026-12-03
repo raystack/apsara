@@ -70,7 +70,6 @@ Component pages sort alphabetically. Other sections, such as `theme`, set their 
 | `@raystack/apsara/style.css` | Styles, with fonts |
 | `@raystack/apsara/style-no-fonts.css` | Styles, without fonts |
 | `@raystack/apsara/normalize.css` | CSS reset |
-| `@raystack/apsara/v1` | Legacy alias of the root entry. Do not use it in new code. |
 
 ## Scripts
 
@@ -95,7 +94,8 @@ Run these from `packages/react/`:
 | `pnpm test:watch` | Run tests in watch mode |
 | `pnpm test:coverage` | Run tests with a coverage report |
 | `pnpm lint:fix` | Fix lint issues |
-| `pnpm exec tsc --noEmit` | Check types |
+| `pnpm typecheck` | Check types |
+| `pnpm check:package` | Check the package exports and types |
 
 Run `pnpm dev` in `apps/www/` to start only the docs site.
 
@@ -118,7 +118,7 @@ describe('Flex', () => {
 
 ## Build
 
-`pnpm build:apsara` runs Rollup (`packages/react/rollup.config.mjs`) and writes ESM and CommonJS builds, type declarations, and CSS to `packages/react/dist/`. `pnpm dev` runs the same build in watch mode.
+`pnpm build:apsara` runs Vite in library mode (`packages/react/vite.config.ts`) and writes ESM and CommonJS builds, type declarations, and CSS to `packages/react/dist/`. `pnpm dev` runs the same build in watch mode.
 
 ## Icons
 

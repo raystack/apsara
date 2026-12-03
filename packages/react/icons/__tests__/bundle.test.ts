@@ -1,11 +1,10 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { bundle, PACKAGE_ROOT } from '~/test-utils/bundle';
 
 /* Per-key tree-shaking needs the PURE annotations, no side effects, and no aggregate map. */
 
-const ICONS_DIR = resolve(process.cwd(), 'icons');
+const ICONS_DIR = join(PACKAGE_ROOT, 'icons');
 
 const IMPORTED = ['CheckIcon', 'CopyIcon', 'XIcon'] as const;
 const NOT_IMPORTED = [
@@ -21,61 +20,18 @@ const NOT_IMPORTED = [
 const registration = (name: string) =>
   new RegExp(`createIcon\\(\\s*["']${name}["']`);
 
-async function bundleFixture() {
-  const dir = mkdtempSync(join(tmpdir(), 'apsara-icon-bundle-'));
-  const entry = join(dir, 'fixture.ts');
-  writeFileSync(
-    entry,
+// The bundle is a pure function of the source tree, so build it once.
+let cached: string | undefined;
+const bundleOnce = () =>
+  (cached ??= bundle(
     `import { ${IMPORTED.join(', ')} } from ${JSON.stringify(
       join(ICONS_DIR, 'icons')
     )};\n` + `export const icons = [${IMPORTED.join(', ')}];\n`
-  );
-
-  // Use rollup, the bundler that actually builds this package.
-  const { rollup } = await import('rollup');
-  const { nodeResolve } = await import('@rollup/plugin-node-resolve');
-  const typescript = (await import('@rollup/plugin-typescript')).default;
-
-  const bundle = await rollup({
-    input: entry,
-    // Keep the libraries out so the assertions read the icon graph only.
-    external: [/^react($|\/)/, 'lucide-react'],
-    plugins: [
-      nodeResolve({ extensions: ['.ts', '.tsx', '.js'] }),
-      typescript({
-        tsconfig: false,
-        jsx: 'react-jsx',
-        target: 'esnext',
-        module: 'esnext',
-        moduleResolution: 'bundler',
-        declaration: false,
-        skipLibCheck: true,
-        noEmitOnError: false
-      })
-    ],
-    // A directive is not a side effect, and the warning is noise here.
-    onwarn: warning => {
-      if (warning.code === 'MODULE_LEVEL_DIRECTIVE') return;
-      if (warning.code === 'PLUGIN_WARNING') return;
-    }
-  });
-
-  const { output } = await bundle.generate({ format: 'es' });
-  await bundle.close();
-
-  return output
-    .filter(chunk => chunk.type === 'chunk')
-    .map(chunk => ('code' in chunk ? chunk.code : ''))
-    .join('\n');
-}
-
-// The bundle is a pure function of the source tree, so build it once.
-let cached: Promise<string> | undefined;
-const bundleOnce = () => (cached ??= bundleFixture());
+  ));
 
 describe('icon bundle', () => {
-  it('includes only the icons the fixture imports', async () => {
-    const code = await bundleOnce();
+  it('includes only the icons the fixture imports', () => {
+    const code = bundleOnce();
 
     for (const name of IMPORTED) {
       expect(code, `${name} should be in the bundle`).toMatch(
@@ -90,8 +46,8 @@ describe('icon bundle', () => {
     }
   }, 120_000);
 
-  it('pulls in only the lucide icons those three need', async () => {
-    const code = await bundleOnce();
+  it('pulls in only the lucide icons those three need', () => {
+    const code = bundleOnce();
 
     // The lucide import list is the real cost to the consumer.
     const lucideImport = code.match(

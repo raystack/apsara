@@ -1,70 +1,83 @@
 {
   "name": "@raystack/apsara",
   "version": "0.48.0",
-  "browserslist": [
-    "defaults",
-    "safari >= 15",
-    "ios_saf >= 15"
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": [
+    "*.css"
   ],
-  "types": "dist/index.d.ts",
-  "sideEffects": false,
   "engines": {
     "node": ">=22"
   },
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
-    },
-    "./v1": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./icons": {
-      "types": "./dist/icons/index.d.ts",
-      "import": "./dist/icons/index.js",
-      "require": "./dist/icons/index.cjs"
+      "import": {
+        "types": "./dist/icons/index.d.ts",
+        "default": "./dist/icons/index.js"
+      },
+      "require": {
+        "types": "./dist/icons/index.d.cts",
+        "default": "./dist/icons/index.cjs"
+      }
     },
     "./hooks": {
-      "types": "./dist/hooks/index.d.ts",
-      "import": "./dist/hooks/index.js",
-      "require": "./dist/hooks/index.cjs"
+      "import": {
+        "types": "./dist/hooks/index.d.ts",
+        "default": "./dist/hooks/index.js"
+      },
+      "require": {
+        "types": "./dist/hooks/index.d.cts",
+        "default": "./dist/hooks/index.cjs"
+      }
     },
     "./style.css": "./dist/style.css",
     "./style-no-fonts.css": "./dist/style-no-fonts.css",
-    "./normalize.css": "./dist/normalize.css"
+    "./normalize.css": "./normalize.css",
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
+    "normalize.css",
     "README.md"
   ],
   "scripts": {
-    "prebuild": "npm run clean",
-    "build": "rollup --config",
-    "dev": "rollup --config --watch",
+    "build": "vite build",
+    "dev": "vite build --watch --no-emptyOutDir",
+    "typecheck": "tsc --noEmit",
+    "check:package": "publint --strict && attw --pack . --exclude-entrypoints style.css style-no-fonts.css normalize.css",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
     "release": "pnpm publish --access public --no-git-checks",
-    "clean": "rm -rf .turbo && rm -rf dist",
+    "clean": "rm -rf .turbo dist",
     "test": "vitest --run",
     "test:watch": "vitest --watch",
     "test:coverage": "vitest --coverage",
     "test:ui": "vitest --ui",
-    "figma:update-config": "node scripts/update-figma-config.js",
-    "figma:validate-config": "node scripts/validate-figma-config.js",
+    "figma:update-config": "node scripts/update-figma-config.cjs",
+    "figma:validate-config": "node scripts/validate-figma-config.cjs",
     "figma:publish": "figma connect publish --force --skip-update-check --exit-on-unreadable-files",
     "figma:sync": "pnpm figma:update-config && pnpm figma:publish"
   },
   "typesVersions": {
     "*": {
-      "*": [
-        "./dist/index.d.ts"
+      "icons": [
+        "./dist/icons/index.d.ts"
       ],
-      "v1": [
-        "./dist/index.d.ts"
+      "hooks": [
+        "./dist/hooks/index.d.ts"
       ]
     }
   },
@@ -84,15 +97,13 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/raystack/apsara.git",
+    "url": "git+https://github.com/raystack/apsara.git",
     "directory": "packages/react"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
     "@figma/code-connect": "^1.4.7",
     "@raystack/tools-config": "workspace:*",
-    "@rollup/plugin-commonjs": "^25.0.2",
-    "@rollup/plugin-node-resolve": "^15.1.0",
-    "@rollup/plugin-typescript": "^11.1.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.13",
@@ -100,26 +111,18 @@
     "@types/node": "^24.9.2",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@vitest/ui": "^5.1.1",
-    "autoprefixer": "^10.4.21",
+    "@vitest/ui": "^5.1.2",
     "dotenv": "^17.2.2",
-    "identity-obj-proxy": "^3.0.0",
     "jsdom": "^31.0.1",
+    "lightningcss": "^1.33.0",
     "lucide-react": "^1.45.0",
-    "postcss": "^8.4.24",
-    "postcss-import": "^16.1.0",
-    "postcss-modules": "^6.0.0",
+    "publint": "^0.3.25",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
-    "rollup": "^3.25.1",
-    "rollup-plugin-node-externals": "^5.1.0",
-    "rollup-plugin-postcss": "^4.0.2",
-    "rollup-plugin-preserve-directives": "^0.4.0",
-    "rollup-plugin-tsconfig-paths": "^1.5.2",
     "semver": "^7.6.0",
-    "tsc-alias": "1.9.10",
-    "typescript": "~5.4.3",
-    "vitest": "^5.1.1"
+    "typescript": "~7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@base-ui/react": "~1.9.0",
