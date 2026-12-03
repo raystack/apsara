@@ -1,33 +1,19 @@
 /// <reference types="vitest" />
-import { configDefaults, defineConfig } from 'vitest/config';
-
-// Rolldown's native binding rejects values from a VM context.
-const bundleTests = '**/bundle.test.ts';
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],
     globals: true,
+    pool: 'vmForks',
+    // VM contexts leak memory, so a worker restarts when it passes this.
+    vmMemoryLimit: '200MB',
     css: {
       modules: {
         classNameStrategy: 'stable'
       }
-    },
-    projects: [
-      {
-        extends: true,
-        test: {
-          name: 'vm',
-          pool: 'vmForks',
-          exclude: [...configDefaults.exclude, bundleTests]
-        }
-      },
-      {
-        extends: true,
-        test: { name: 'bundle', pool: 'forks', include: [bundleTests] }
-      }
-    ]
+    }
   },
   resolve: {
     alias: {
