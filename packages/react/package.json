@@ -119,7 +119,6 @@
     "publint": "^0.3.25",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
-    "rolldown": "~1.3.4",
     "semver": "^7.6.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.1",
