@@ -895,6 +895,7 @@ describe('Select', () => {
 
     it('renders the children when items is not set', async () => {
       render(
+        // @ts-expect-error `virtualized` needs `items`
         <Select autocomplete virtualized>
           <Select.Trigger>
             <Select.Value placeholder={TRIGGER_TEXT} />

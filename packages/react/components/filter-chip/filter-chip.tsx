@@ -142,7 +142,21 @@ export type FilterChipSelectProps = BaseSelectProps & {
     /** Props for the popup, for example a `className` that sets the width. */
     content?: Omit<SelectContentProps, 'children'>;
   };
-};
+} & (
+    | {
+        /**
+         * Renders only the visible options. Needs `autocomplete`.
+         * @default false
+         */
+        virtualized?: false;
+      }
+    | {
+        virtualized: true;
+        autocomplete: true;
+        /** The chip renders the rows from `options`. */
+        items?: never;
+      }
+  );
 
 export type FilterChipOperations =
   | FilterOperator<string>[]
@@ -329,16 +343,13 @@ export const FilterChip = ({
     () => (Array.isArray(filterValue) ? filterValue.map(String) : []),
     [filterValue]
   );
-  /* `Select` virtualizes only with `autocomplete`, and renders the rows from `items`. */
+  /* A virtualized `Select` renders the rows from `items`. */
   const isVirtualized = !!(
-    selectProps?.autocomplete && selectProps.virtualized
+    selectRootProps.autocomplete && selectRootProps.virtualized
   );
   const selectItems = useMemo(
-    () =>
-      isVirtualized
-        ? options.map(o => ({ value: String(o.value), label: o.label }))
-        : undefined,
-    [isVirtualized, options]
+    () => options.map(o => ({ value: String(o.value), label: o.label })),
+    [options]
   );
 
   const handleOperationChange = useCallback(
@@ -408,8 +419,9 @@ export const FilterChip = ({
               ? { multiple: true, value: selectedValues }
               : { multiple: false, value: filterValue.toString() })}
             onValueChange={handleSelectValueChange}
-            items={selectItems}
-            {...selectRootProps}
+            {...(selectRootProps.virtualized
+              ? { ...selectRootProps, items: selectItems }
+              : selectRootProps)}
           >
             <Select.Trigger
               iconProps={{

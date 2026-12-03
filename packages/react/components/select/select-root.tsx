@@ -122,12 +122,21 @@ export interface BaseSelectProps extends CommonProps {
   name?: string;
   /** All items, as values or `{ value, label }` objects. With `autocomplete`, setting it turns off the filtering of the `Select.Item` children and the search matches the labels. It has no effect without `autocomplete`. */
   items?: string[] | SelectOption[];
-  /**
-   * Renders only the visible items of `items`. Works only with `autocomplete`.
-   * @default false
-   */
-  virtualized?: boolean;
 }
+
+export type SelectVirtualizedProps =
+  | {
+      /**
+       * Renders only the visible items of `items`. Needs `autocomplete` and `items`.
+       * @default false
+       */
+      virtualized?: false;
+    }
+  | {
+      virtualized: true;
+      autocomplete: true;
+      items: string[] | SelectOption[];
+    };
 
 export interface SingleSelectProps extends BaseSelectProps {
   /**
@@ -160,7 +169,8 @@ export interface MultipleSelectProps extends BaseSelectProps {
   defaultValue?: string[];
 }
 
-export type SelectRootProps = SingleSelectProps | MultipleSelectProps;
+export type SelectRootProps = (SingleSelectProps | MultipleSelectProps) &
+  SelectVirtualizedProps;
 
 export const SelectRoot = (props: SelectRootProps) => {
   const {
@@ -180,10 +190,12 @@ export const SelectRoot = (props: SelectRootProps) => {
     disabled,
     required,
     name,
-    items: itemsProp,
+    items,
     virtualized = false,
     ...rest
   } = props;
+  /* The `SelectVirtualizedProps` union makes `items` an intersection. */
+  const itemsProp: BaseSelectProps['items'] = items;
 
   const options = useMemo(
     () =>
