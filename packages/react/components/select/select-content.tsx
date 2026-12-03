@@ -11,7 +11,7 @@ import { type Radius, radiusStyle } from '../../shared/radius';
 import { useThemeInjection } from '../theme/portal';
 import styles from './select.module.css';
 import { SelectItem } from './select-item';
-import { useSelectContext, useSelectOpen } from './select-root';
+import { useSelectContext } from './select-root';
 import type { SelectOption } from './types';
 
 /* The height of a one-line item at `--rs-scaling: 1`, used until a row is measured. */
@@ -23,9 +23,7 @@ function SelectVirtualRows({
 }: {
   scrollElement: HTMLDivElement | null;
 }) {
-  const { scrollToIndexRef, scrollToHighlightRef, inputValue, value } =
-    useSelectContext();
-  const open = useSelectOpen();
+  const { scrollToIndexRef, inputValue, value } = useSelectContext();
   const filteredItems = ComboboxPrimitive.useFilteredItems<SelectOption>();
   /* The rows start after the list padding, which scales with the theme. The
      list has no padding while no item matches. */
@@ -66,40 +64,31 @@ function SelectVirtualRows({
   }, [virtualizer, scrollToIndexRef]);
 
   /* A search highlights the first result, and Base UI does not reset the
-     scroll of a virtualized list. */
+     scroll of a virtualized list. A cleared search scrolls to the highlight. */
   const searchRef = useRef(inputValue);
   useEffect(() => {
     if (searchRef.current === inputValue) return;
     searchRef.current = inputValue;
-    if (scrollToHighlightRef.current) return;
-    virtualizer.scrollToOffset(0);
-  }, [inputValue, virtualizer, scrollToHighlightRef]);
+    if (inputValue) virtualizer.scrollToOffset(0);
+  }, [inputValue, virtualizer]);
 
-  /* Base UI does not scroll a virtualized list to the selected item. The
-     scroll runs once per open, so later picks do not move the list. */
-  const isReady = open && !!scrollElement;
-  const wasReadyRef = useRef(false);
-  /* Stays set until the frame runs, so a re-render that cancels the frame
-     schedules it again. */
-  const openScrollPendingRef = useRef(false);
+  /* Base UI does not highlight the selected item when the list opens on
+     mount. A re-render before the frame schedules it again. */
+  const mountScrollDoneRef = useRef(false);
   useEffect(() => {
-    if (isReady && !wasReadyRef.current) openScrollPendingRef.current = true;
-    wasReadyRef.current = isReady;
-    if (!isReady) openScrollPendingRef.current = false;
-    if (!openScrollPendingRef.current) return;
+    if (mountScrollDoneRef.current || !scrollElement) return;
     const selected = new Set(Array.isArray(value) ? value : [value]);
     const index = filteredItems.findIndex(item => selected.has(item.value));
     if (index < 0) {
-      openScrollPendingRef.current = false;
+      mountScrollDoneRef.current = true;
       return;
     }
-    /* The popup is hidden until the next frame and cannot scroll before. */
     const frame = requestAnimationFrame(() => {
-      openScrollPendingRef.current = false;
+      mountScrollDoneRef.current = true;
       virtualizer.scrollToIndex(index, { align: 'auto' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [isReady, value, filteredItems, virtualizer]);
+  }, [scrollElement, value, filteredItems, virtualizer]);
 
   if (!hasRows) return null;
 

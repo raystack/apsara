@@ -963,5 +963,35 @@ describe('Select', () => {
       const tops = scrollTo.mock.calls.map(([options]) => options.top);
       expect(tops).not.toContain(0);
     });
+
+    it('does not scroll when the pointer leaves a row after a pick', async () => {
+      render(
+        <Select autocomplete virtualized multiple items={ITEMS}>
+          <Select.Trigger>
+            <Select.Value placeholder={TRIGGER_TEXT} />
+          </Select.Trigger>
+          <Select.Content />
+        </Select>
+      );
+      await open();
+      const list = screen.getByRole('listbox');
+      const scrollTo = vi.fn();
+      list.scrollTo = scrollTo;
+      fireEvent.change(screen.getByPlaceholderText('Search...'), {
+        target: { value: 'Label 73' }
+      });
+      await flushMicrotasks();
+      const option = screen.getByRole('option', { name: 'Label 732' });
+      fireEvent.pointerDown(option);
+      fireEvent.click(option);
+      await vi.waitFor(() => expect(scrollTo).toHaveBeenCalled());
+      scrollTo.mockClear();
+      const row = screen.getAllByRole('option')[1];
+      fireEvent.mouseMove(row);
+      fireEvent.mouseLeave(row);
+      fireEvent.pointerLeave(row);
+      await waitForFrame();
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
   });
 });
