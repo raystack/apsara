@@ -101,7 +101,7 @@ By default, only select items are filtered using a simple match. For more advanc
 
 ### Virtualized
 
-For long lists, set `virtualized` with `autocomplete` and pass the options to `items` as `{ value, label }` objects. `Select.Content` renders only the visible items, and the search matches the labels. Do not pass `Select.Item` children. Without `items`, `virtualized` has no effect.
+For long lists, set `virtualized` with `autocomplete` and pass the options to `items` as `{ value, label }` objects. `Select.Content` renders only the visible items, and the search matches the labels. Do not pass `Select.Item` children. The types allow `virtualized` only with `autocomplete` and `items`.
 
 A virtualized list has these limits:
 

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { getSlot } from '~/test-utils/data-slots';
 import { Theme } from '../../theme';
 import { SCALINGS } from '../../theme/settings';
 
@@ -637,7 +638,7 @@ describe('DataView.Timeline', () => {
     expect(container.getElementsByClassName('test-gridline')).toHaveLength(16);
 
     // Jan 6 (index 5) has no gridline, but the hover cursor still snaps to it.
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     await act(async () => {
       fireEvent.mouseMove(root, { clientX: 100 });
       await new Promise(resolve => setTimeout(resolve, 30));
@@ -665,7 +666,7 @@ describe('DataView.Timeline', () => {
 
   it('shows a cursor line snapped to the hovered sub-interval with a date badge', async () => {
     const { container } = renderTimeline();
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     // jsdom rects are all-zero and scrollLeft is 0, so canvasX = clientX.
     // x=100 at 20px/day from Jan 1 → snapped to Jan 6.
     await act(async () => {
@@ -686,7 +687,7 @@ describe('DataView.Timeline', () => {
     ['quarter', 140, 'Q1 2025']
   ] as const)('labels the cursor badge with the %s and year', async (scale, unitWidth, label) => {
     const { container } = renderTimeline({ scale, unitWidth });
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     expect(screen.queryByText(label)).toBeNull();
     await act(async () => {
       fireEvent.mouseMove(root, { clientX: 10 });
@@ -697,7 +698,7 @@ describe('DataView.Timeline', () => {
 
   it('does not track the cursor when hideCursorLine is set', async () => {
     const { container } = renderTimeline({ hideCursorLine: true });
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     await act(async () => {
       fireEvent.mouseMove(root, { clientX: 100 });
       await new Promise(resolve => setTimeout(resolve, 30));
@@ -707,7 +708,7 @@ describe('DataView.Timeline', () => {
 
   it('pans both axes when the background is dragged', async () => {
     const { container } = renderTimeline();
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     fireEvent.pointerDown(root, {
       pointerType: 'mouse',
       button: 0,
@@ -737,7 +738,7 @@ describe('DataView.Timeline', () => {
 
   it('glides with momentum after a fling release', async () => {
     const { container } = renderTimeline();
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     fireEvent.pointerDown(root, {
       pointerType: 'mouse',
       button: 0,
@@ -765,7 +766,7 @@ describe('DataView.Timeline', () => {
 
   it('does not start a pan from a card or from touch pointers', () => {
     const { container } = renderTimeline();
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     // Press on a card (row-click territory), so no pan.
     fireEvent.pointerDown(screen.getByTestId('card-o1'), {
       pointerType: 'mouse',
@@ -810,7 +811,7 @@ describe('DataView.Timeline', () => {
         />
       </DataView>
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     // Viewport's left edge sits at Jan 11 (200px / 20px-per-day from Jan 1).
     root.scrollLeft = 200;
 
@@ -894,7 +895,7 @@ describe('DataView.Timeline', () => {
     expect(onVisibleRangeChange.mock.calls.length).toBe(callsAfterMount);
 
     // An actual scroll still fires with the new window.
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     root.scrollLeft = 100;
     await act(async () => {
       fireEvent.scroll(root);
@@ -947,7 +948,7 @@ describe('DataView.Timeline', () => {
         />
       </DataView>
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     // Parked far past every card (jsdom viewport is 0-wide).
     root.scrollLeft = 500;
     fireEvent.click(screen.getByTestId('apply-filter'));
@@ -980,7 +981,7 @@ describe('DataView.Timeline', () => {
         />
       </DataView>
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     // Alpha spans x 80–180; a viewport at 100 already shows it.
     root.scrollLeft = 100;
     fireEvent.click(screen.getByTestId('apply-filter'));
@@ -1012,7 +1013,7 @@ describe('DataView.Timeline', () => {
         />
       </DataView>
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     root.scrollLeft = 500;
     fireEvent.click(screen.getByTestId('apply-filter'));
     expect(root.scrollLeft).toBe(500);
@@ -1047,7 +1048,7 @@ describe('DataView.Timeline', () => {
       </DataView>
     );
     const { container, rerender } = render(makeUI('gantt'));
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     // User scrolls to Jan 11 (200px), then switches away and back.
     root.scrollLeft = 200;
     fireEvent.scroll(root);
@@ -1057,7 +1058,7 @@ describe('DataView.Timeline', () => {
     rerender(makeUI('gantt'));
     // The DOM is recreated at scroll 0, so the stashed position must come back
     // instead of stranding the user at the domain start.
-    const newRoot = container.firstElementChild as HTMLElement;
+    const newRoot = getSlot(container, 'data-view-timeline') as HTMLElement;
     expect(screen.getByTestId('card-o1')).toBeInTheDocument();
     expect(newRoot.scrollLeft).toBe(200);
   });
@@ -1110,7 +1111,7 @@ describe('DataView.Timeline', () => {
       }
     });
     const callsAfterMount = renderSpy.mock.calls.length;
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     await act(async () => {
       fireEvent.mouseMove(root, { clientX: 100 });
       await new Promise(resolve => setTimeout(resolve, 30));
@@ -1282,7 +1283,7 @@ describe('DataView.Timeline chrome (characterisation)', () => {
     // that is supposed to ride the left edge while its band spans the view.
     stubPane();
     const { container } = renderTimeline({ ...yearProps, virtualized: true });
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     await act(async () => {
       root.scrollLeft = 2000; // mid-April, 240px into the month's band
       fireEvent.scroll(root);
@@ -1304,7 +1305,7 @@ describe('DataView.Timeline chrome (characterisation)', () => {
   it('drops group slots scrolled out of the window', async () => {
     stubPane();
     const { container } = renderGrouped({ virtualized: true });
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     await act(async () => {
       root.scrollTop = 450;
       fireEvent.scroll(root);
@@ -1377,7 +1378,7 @@ describe('DataView.Timeline virtualization', () => {
       { virtualized: true, lanePacking: 'one-per-row' },
       stackedOrders
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     await act(async () => {
       root.scrollTop = 500;
       fireEvent.scroll(root);
@@ -1405,7 +1406,7 @@ describe('DataView.Timeline virtualization', () => {
     expect(screen.getByTestId('card-a1')).toBeInTheDocument();
     expect(screen.getByTestId('card-b1')).toBeInTheDocument();
 
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     await act(async () => {
       root.scrollTop = 450;
       fireEvent.scroll(root);
@@ -1435,7 +1436,7 @@ describe('DataView.Timeline virtualization', () => {
         }
       ]
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     await act(async () => {
       root.scrollLeft = 2400;
       fireEvent.scroll(root);
@@ -1757,7 +1758,7 @@ describe('DataView.Timeline actionsRef', () => {
   it('scrolls to a date, aligned to the viewport edge requested', () => {
     const actionsRef = makeActionsRef();
     const { container } = renderTimeline({ actionsRef });
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     expect(actionsRef.current).not.toBeNull();
     // Jan 11 = 10 days after Jan 1 → 10 × 20px, minus the 24px edge inset.
     actionsRef.current!.scrollTo('2025-01-11', {
@@ -1770,7 +1771,7 @@ describe('DataView.Timeline actionsRef', () => {
   it("resolves 'start' and 'end' to the domain edges", () => {
     const actionsRef = makeActionsRef();
     const { container } = renderTimeline({ actionsRef });
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     actionsRef.current!.scrollTo('end', { behavior: 'auto' });
     expect(root.scrollLeft).toBe(620);
     actionsRef.current!.scrollTo('start', { behavior: 'auto' });
@@ -1780,7 +1781,7 @@ describe('DataView.Timeline actionsRef', () => {
   it('clamps out-of-domain dates to the nearest domain edge', () => {
     const actionsRef = makeActionsRef();
     const { container } = renderTimeline({ actionsRef });
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     // Clamped to t1 (x 620), then the 24px edge inset applies.
     actionsRef.current!.scrollTo('2030-06-01', {
       align: 'start',
@@ -1798,7 +1799,7 @@ describe('DataView.Timeline actionsRef', () => {
   it('defaults to smooth behavior via Element.scrollTo when available', () => {
     const actionsRef = makeActionsRef();
     const { container } = renderTimeline({ actionsRef });
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     const scrollToSpy = vi.fn();
     // biome-ignore lint/suspicious/noExplicitAny: jsdom lacks Element.scrollTo
     (root as any).scrollTo = scrollToSpy;
@@ -1810,7 +1811,7 @@ describe('DataView.Timeline actionsRef', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(vi.fn());
     const actionsRef = makeActionsRef();
     const { container } = renderTimeline({ actionsRef });
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     actionsRef.current!.scrollTo('not-a-date', { behavior: 'auto' });
     expect(root.scrollLeft).toBe(0);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('invalid date'));
@@ -1819,7 +1820,7 @@ describe('DataView.Timeline actionsRef', () => {
   it('reports the visible time window from the live scroll position', () => {
     const actionsRef = makeActionsRef();
     const { container } = renderTimeline({ actionsRef });
-    const root = container.firstElementChild as HTMLElement;
+    const root = getSlot(container, 'data-view-timeline') as HTMLElement;
     root.scrollLeft = 200;
     const range = actionsRef.current!.getVisibleRange();
     expect(range).not.toBeNull();

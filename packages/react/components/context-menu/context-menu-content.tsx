@@ -90,7 +90,7 @@ export const ContextMenuContent = ({
 };
 ContextMenuContent.displayName = 'ContextMenu.Content';
 
-interface ContextMenuSubContentProps extends ContextMenuContentProps {
+export interface ContextMenuSubContentProps extends ContextMenuContentProps {
   /**
    * Which side of the anchor element to align the submenu against.
    * @default "inline-end"

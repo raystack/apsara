@@ -39,10 +39,9 @@ interface SelectContextValue extends CommonProps {
   multiple: boolean;
   hasItems?: boolean;
   virtualized?: boolean;
-  /** Labels of the root `items`, by value. */
+  /** Labels of the root `items`, by value. `Select.Value` reads them. */
   labels: Map<string, string>;
   scrollToIndexRef: RefObject<((index: number) => void) | null>;
-  scrollToHighlightRef: RefObject<boolean>;
 }
 
 interface UseSelectContext extends SelectContextValue {
@@ -75,14 +74,12 @@ interface SelectValueContextValue {
   value?: string | string[];
   /** The registered `Select.Item`s, by value. */
   items: Record<string, ItemType>;
-  open: boolean;
 }
 
-/* Every item reads `SelectContext`. State that changes on a pick, a
-   registration, or open and close stays here, so items do not re-render. */
+/* Every item reads `SelectContext`. State that changes on a pick or a
+   registration stays here, so items do not re-render. */
 const SelectValueContext = createContext<SelectValueContextValue>({
-  items: {},
-  open: false
+  items: {}
 });
 
 export const useSelectValue = () => useContext(SelectValueContext);
@@ -130,12 +127,21 @@ export interface BaseSelectProps extends CommonProps {
   name?: string;
   /** All items, as values or `{ value, label }` objects. With `autocomplete`, setting it turns off the filtering of the `Select.Item` children and the search matches the labels. It has no effect without `autocomplete`. */
   items?: string[] | SelectOption[];
-  /**
-   * Renders only the visible items of `items`. Works only with `autocomplete`.
-   * @default false
-   */
-  virtualized?: boolean;
 }
+
+export type SelectVirtualizedProps =
+  | {
+      /**
+       * Renders only the visible items of `items`. Needs `autocomplete` and `items`.
+       * @default false
+       */
+      virtualized?: false;
+    }
+  | {
+      virtualized: true;
+      autocomplete: true;
+      items: string[] | SelectOption[];
+    };
 
 export interface SingleSelectProps extends BaseSelectProps {
   /**
@@ -168,7 +174,8 @@ export interface MultipleSelectProps extends BaseSelectProps {
   defaultValue?: string[];
 }
 
-export type SelectRootProps = SingleSelectProps | MultipleSelectProps;
+export type SelectRootProps = (SingleSelectProps | MultipleSelectProps) &
+  SelectVirtualizedProps;
 
 export const SelectRoot = (props: SelectRootProps) => {
   const {
@@ -188,10 +195,12 @@ export const SelectRoot = (props: SelectRootProps) => {
     disabled,
     required,
     name,
-    items: itemsProp,
+    items,
     virtualized = false,
     ...rest
   } = props;
+  /* The `SelectVirtualizedProps` union makes `items` an intersection. */
+  const itemsProp: BaseSelectProps['items'] = items;
 
   const options = useMemo(
     () =>
@@ -200,23 +209,25 @@ export const SelectRoot = (props: SelectRootProps) => {
       ),
     [itemsProp]
   );
-  const itemValues = useMemo(() => options?.map(o => o.value), [options]);
+  const collection = useMemo(
+    () =>
+      options &&
+      ComboboxPrimitive.createItems(options, {
+        getValue: option => option.value,
+        getLabel: option => option.label
+      }),
+    [options]
+  );
+  /* `Select.Value` reads it for selected items that are not rendered. */
   const labels = useMemo(
     () => new Map(options?.map(o => [o.value, o.label])),
     [options]
   );
-  const itemToStringLabel = useMemo(
-    () => (options ? (value: string) => labels.get(value) ?? value : undefined),
-    [options, labels]
-  );
   /* Virtualized rows come from `items`. Without it, the children render as usual. */
   const isVirtualized = !!autocomplete && virtualized && !!itemsProp;
   const scrollToIndexRef = useRef<((index: number) => void) | null>(null);
-  /* A pick in `multiple` mode clears the search. Base UI then highlights the
-     picked item, and the list scrolls to it instead of to the top. */
-  const scrollToHighlightRef = useRef(false);
-  /* After the clear, Base UI highlights the first item and then the picked
-     one. Only the last highlight of the frame scrolls the list. */
+  const prevReasonRef =
+    useRef<ComboboxPrimitive.Root.HighlightEventDetails['reason']>(null);
   const highlightFrameRef = useRef(0);
   useEffect(() => () => cancelAnimationFrame(highlightFrameRef.current), []);
   const handleItemHighlighted = useCallback(
@@ -225,16 +236,21 @@ export const SelectRoot = (props: SelectRootProps) => {
       details: ComboboxPrimitive.Root.HighlightEventDetails
     ) => {
       const { index, reason } = details;
-      if (index < 0) return;
+      const prevReason = prevReasonRef.current;
+      prevReasonRef.current = reason;
+      if (reason === 'pointer' || index < 0) return;
+      cancelAnimationFrame(highlightFrameRef.current);
       if (reason === 'keyboard') {
-        cancelAnimationFrame(highlightFrameRef.current);
         scrollToIndexRef.current?.(index);
-      } else if (reason === 'none' && scrollToHighlightRef.current) {
-        cancelAnimationFrame(highlightFrameRef.current);
-        highlightFrameRef.current = requestAnimationFrame(() =>
-          scrollToIndexRef.current?.(index)
-        );
+        return;
       }
+      /* Base UI highlights the first row when the pointer leaves the rows. */
+      if (prevReason === 'pointer') return;
+      /* The popup cannot scroll before it shows. A cleared search highlights
+         the first row and then the picked one, and only the last scrolls. */
+      highlightFrameRef.current = requestAnimationFrame(() =>
+        scrollToIndexRef.current?.(index)
+      );
     },
     []
   );
@@ -255,12 +271,6 @@ export const SelectRoot = (props: SelectRootProps) => {
     default: defaultInputValue,
     name: 'Select',
     state: 'inputValue'
-  });
-  const [open, setOpenUnwrapped] = useControlled({
-    controlled: providedOpen,
-    default: defaultOpen,
-    name: 'Select',
-    state: 'open'
   });
   const [registeredItems, setRegisteredItems] = useState<
     SelectValueContextValue['items']
@@ -295,7 +305,6 @@ export const SelectRoot = (props: SelectRootProps) => {
     ) => {
       onInputValueChange?.(value, eventDetails);
       if (eventDetails.isCanceled) return;
-      scrollToHighlightRef.current = eventDetails.reason === 'input-clear';
       setInputValueUnwrapped(value);
     },
     [onInputValueChange, setInputValueUnwrapped]
@@ -326,8 +335,7 @@ export const SelectRoot = (props: SelectRootProps) => {
       hasItems: !!itemsProp,
       virtualized: isVirtualized,
       labels,
-      scrollToIndexRef,
-      scrollToHighlightRef
+      scrollToIndexRef
     }),
     [
       registerItem,
@@ -343,17 +351,8 @@ export const SelectRoot = (props: SelectRootProps) => {
   );
 
   const valueContextValue = useMemo(
-    () => ({ value: computedValue, items: registeredItems, open }),
-    [computedValue, registeredItems, open]
-  );
-
-  const handleOpenChange = useCallback(
-    (nextOpen: boolean, eventDetails: SelectChangeEventDetails) => {
-      onOpenChange?.(nextOpen, eventDetails);
-      if (eventDetails.isCanceled) return;
-      setOpenUnwrapped(nextOpen);
-    },
-    [onOpenChange, setOpenUnwrapped]
+    () => ({ value: computedValue, items: registeredItems }),
+    [computedValue, registeredItems]
   );
 
   const commonProps = {
@@ -362,7 +361,7 @@ export const SelectRoot = (props: SelectRootProps) => {
     onValueChange: handleValueChange,
     open: providedOpen,
     defaultOpen,
-    onOpenChange: handleOpenChange,
+    onOpenChange,
     multiple,
     disabled,
     modal: true as const,
@@ -384,8 +383,7 @@ export const SelectRoot = (props: SelectRootProps) => {
               ? undefined
               : null
           }
-          items={itemValues}
-          itemToStringLabel={itemToStringLabel}
+          items={collection}
           virtualized={isVirtualized}
           onItemHighlighted={isVirtualized ? handleItemHighlighted : undefined}
           loopFocus={false}

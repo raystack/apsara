@@ -22,7 +22,7 @@ export function TooltipTrigger(props: TooltipTriggerProps) {
 
 TooltipTrigger.displayName = 'Tooltip.Trigger';
 
-interface TooltipProviderProps extends TooltipPrimitive.Provider.Props {
+export interface TooltipProviderProps extends TooltipPrimitive.Provider.Props {
   /**
    * How long to wait before opening a tooltip. Specified in milliseconds.
    * @default 200

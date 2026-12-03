@@ -3,7 +3,7 @@
 import { cx } from 'class-variance-authority';
 import { useCallback } from 'react';
 import { FilterOperation, FilterOperator } from '~/types/filters';
-import { Select, type SelectContentProps } from '../select';
+import { Select } from '../select';
 import type { SelectChangeEventDetails } from '../select/select-root';
 import { Text } from '../text';
 import styles from './filter-chip.module.css';
@@ -17,7 +17,6 @@ interface OperationProps {
   ) => void;
   operations: FilterOperator<string>[];
   showAlternateLabel?: boolean;
-  contentProps?: Omit<SelectContentProps, 'children'>;
 }
 
 export const Operation = ({
@@ -25,8 +24,7 @@ export const Operation = ({
   value,
   onChange,
   operations,
-  showAlternateLabel = false,
-  contentProps
+  showAlternateLabel = false
 }: OperationProps) => {
   const operationValue = value?.value ?? '';
 
@@ -72,7 +70,7 @@ export const Operation = ({
           data-slot='filter-chip-operation-text'
         />
       </Select.Trigger>
-      <Select.Content {...contentProps} data-variant='filter'>
+      <Select.Content data-variant='filter'>
         {operations.map(operation => {
           return (
             <Select.Item

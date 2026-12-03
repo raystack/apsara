@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { StrictMode, useState } from 'react';
+import { createRef, StrictMode, useState } from 'react';
 import {
   afterEach,
   beforeAll,
@@ -11,10 +11,11 @@ import {
   vi
 } from 'vitest';
 import type { FilterOperations } from '~/shared/filter-operations';
-import { getSlot } from '~/test-utils/data-slots';
+import { getAllSlots, getSlot } from '~/test-utils/data-slots';
 import type { FilterOperatorTypes } from '~/types/filters';
 // biome-ignore lint/suspicious/noShadowRestrictedNames: legitimate export name
 import { DataView } from '../data-view';
+import styles from '../data-view.module.css';
 import type {
   DataViewField,
   DataViewListColumn,
@@ -122,6 +123,19 @@ const mockColumns: DataViewListColumn<TestData>[] = [
   { accessorKey: 'status', cell: ({ getValue }) => getValue() as string }
 ];
 
+const multiselectFields = mockFields.map(field =>
+  field.accessorKey === 'status'
+    ? {
+        ...field,
+        filterType: 'multiselect' as const,
+        filterOptions: [
+          { label: 'Active', value: 'active' },
+          { label: 'Inactive', value: 'inactive' }
+        ]
+      }
+    : field
+);
+
 const defaultSort = { name: 'name', order: 'asc' as const };
 
 describe('DataView', () => {
@@ -142,6 +156,30 @@ describe('DataView', () => {
         </DataView>
       );
       expect(screen.getByRole('list')).toBeInTheDocument();
+    });
+
+    it('wraps its parts in a root element that takes div props', () => {
+      const ref = createRef<HTMLDivElement>();
+      const { container } = render(
+        <DataView
+          data={mockData}
+          fields={mockFields}
+          defaultSort={defaultSort}
+          ref={ref}
+          className='custom'
+          aria-label='People'
+        >
+          <DataView.Toolbar />
+          <DataView.List variant='table' columns={mockColumns} />
+        </DataView>
+      );
+      const root = getSlot(container, 'data-view');
+      expect(root).toBe(container.firstElementChild);
+      expect(root).toBe(ref.current);
+      expect(root).toHaveClass(styles.root, 'custom');
+      expect(root).toHaveAttribute('aria-label', 'People');
+      expect(root).toContainElement(getSlot(container, 'data-view-toolbar'));
+      expect(root).toContainElement(getSlot(container, 'data-view-list'));
     });
 
     it('provides context to children via useDataView', () => {
@@ -343,7 +381,7 @@ describe('DataView', () => {
           </DataView.Toolbar>
         </DataView>
       );
-      expect(container.firstChild).toBeNull();
+      expect(getSlot(container, 'data-view')).toBeEmptyDOMElement();
     });
 
     it('renders children when data exists', () => {
@@ -589,6 +627,58 @@ describe('DataView', () => {
       expect(getSlot(container, 'filter-chip-operation')).toHaveTextContent(
         'is not'
       );
+    });
+  });
+
+  describe('Array fields', () => {
+    type Ticket = { id: number; title: string; labels: string[] };
+    const tickets: Ticket[] = [
+      { id: 1, title: 'Crash on save', labels: ['bug', 'urgent'] },
+      { id: 2, title: 'Dark mode', labels: ['feature'] },
+      { id: 3, title: 'Fix typo', labels: [] }
+    ];
+    const ticketFields: DataViewField<Ticket>[] = [
+      { accessorKey: 'title', label: 'Title' },
+      {
+        accessorKey: 'labels',
+        label: 'Labels',
+        filterable: true,
+        filterType: 'multiselect',
+        filterOptions: [
+          { label: 'Bug', value: 'bug' },
+          { label: 'Urgent', value: 'urgent' },
+          { label: 'Feature', value: 'feature' }
+        ]
+      }
+    ];
+
+    it.each([
+      ['in', ['Crash on save']],
+      ['notin', ['Dark mode', 'Fix typo']]
+    ] as const)('filters on the items with %s', (operator, titles) => {
+      render(
+        <DataView
+          data={tickets}
+          fields={ticketFields}
+          defaultSort={{ name: 'title', order: 'asc' }}
+          defaultQuery={{
+            filters: [{ name: 'labels', operator, value: ['urgent'] }]
+          }}
+        >
+          <DataView.List
+            columns={[
+              {
+                accessorKey: 'title',
+                cell: ({ getValue }) => String(getValue())
+              }
+            ]}
+          />
+        </DataView>
+      );
+      const shown = tickets
+        .map(ticket => ticket.title)
+        .filter(title => screen.queryByText(title));
+      expect(shown).toEqual(titles);
     });
   });
 
@@ -1008,6 +1098,150 @@ describe('DataView', () => {
       expect(screen.getByText('J')).toBeInTheDocument();
       expect(screen.getByText('B')).toBeInTheDocument();
     });
+
+    const renderGrouped = (query: DataViewQuery) =>
+      render(
+        <DataView
+          data={mockData}
+          fields={mockFields}
+          defaultSort={defaultSort}
+          defaultQuery={{ group_by: ['status'], ...query }}
+        >
+          <DataView.List columns={[{ accessorKey: 'name' }]} />
+        </DataView>
+      );
+    const textOf = (container: HTMLElement, slot: string) =>
+      getAllSlots(container, slot).map(el => el.textContent);
+
+    it('searches rows while grouped', () => {
+      const { container } = renderGrouped({ search: 'jane' });
+      expect(textOf(container, 'data-view-list-group-header')).toEqual([
+        'inactive'
+      ]);
+      expect(textOf(container, 'data-view-list-row')).toEqual(['Jane Smith']);
+    });
+
+    it('drops a group when a negative filter removes all its rows', () => {
+      const { container } = renderGrouped({
+        filters: [{ name: 'name', operator: 'neq', value: 'Jane Smith' }]
+      });
+      expect(textOf(container, 'data-view-list-group-header')).toEqual([
+        'active'
+      ]);
+      expect(textOf(container, 'data-view-list-row')).toEqual([
+        'Bob Johnson',
+        'John Doe'
+      ]);
+    });
+
+    it('selects all filtered rows while grouped', () => {
+      let ctx: ReturnType<typeof useDataViewForTest<TestData>> | undefined;
+      function Capture() {
+        ctx = useDataViewForTest<TestData>();
+        return null;
+      }
+      render(
+        <DataView
+          data={mockData}
+          fields={mockFields}
+          defaultSort={defaultSort}
+          getRowId={row => String(row.id)}
+          defaultQuery={{
+            group_by: ['status'],
+            filters: [{ name: 'name', operator: 'neq', value: 'Jane Smith' }]
+          }}
+        >
+          <Capture />
+        </DataView>
+      );
+      act(() => ctx?.table.toggleAllRowsSelected(true));
+      expect(Object.keys(ctx?.rowSelection ?? {}).sort()).toEqual(['1', '3']);
+      expect(ctx?.table.getIsAllRowsSelected()).toBe(true);
+    });
+  });
+
+  describe('Search and sort', () => {
+    interface Task {
+      title: string | number | null | undefined;
+      note: string | null;
+    }
+    const taskFields: DataViewField<Task>[] = [
+      { accessorKey: 'title', label: 'Title', sortable: true },
+      { accessorKey: 'note', label: 'Note' }
+    ];
+    const renderTasks = (data: Task[], query?: DataViewQuery) => {
+      const { container } = render(
+        <DataView
+          data={data}
+          fields={taskFields}
+          defaultSort={{ name: 'title', order: 'asc' }}
+          defaultQuery={query}
+        >
+          <DataView.List columns={[{ accessorKey: 'title' }]} />
+        </DataView>
+      );
+      return getAllSlots(container, 'data-view-list-row').map(
+        row => row.textContent
+      );
+    };
+
+    it('searches a field whose first row has no value', () => {
+      const rows = renderTasks(
+        [
+          { title: 'Plan', note: null },
+          { title: 'Ship', note: 'urgent' }
+        ],
+        { search: 'urgent' }
+      );
+      expect(rows).toEqual(['Ship']);
+    });
+
+    it('sorts text without case and numbers inside text by value', () => {
+      const rows = renderTasks([
+        { title: 'Task 10', note: null },
+        { title: 'task 2', note: null },
+        { title: 'Task 1', note: null }
+      ]);
+      expect(rows).toEqual(['Task 1', 'task 2', 'Task 10']);
+    });
+
+    it('sorts number-like text by value', () => {
+      const rows = renderTasks(
+        ['-5', '-10', '1.5', '1.10', '2'].map(title => ({ title, note: null }))
+      );
+      expect(rows).toEqual(['-10', '-5', '1.10', '1.5', '2']);
+    });
+
+    it('sorts mixed numbers and text in one order for any input order', () => {
+      const titles = [-10, -2, '-3', '-3x'];
+      const expected = ['-10', '-3', '-2', '-3x'];
+      for (const order of [titles, [...titles].reverse()]) {
+        const rows = renderTasks(order.map(title => ({ title, note: null })));
+        expect(rows).toEqual(expected);
+      }
+    });
+
+    it('keeps null and undefined values together after the other values', () => {
+      const rows = renderTasks(
+        ['b', null, 'A', undefined].map(title => ({ title, note: null }))
+      );
+      expect(rows).toEqual(['A', 'b', '', '']);
+    });
+
+    it('renders a row with its own subRows field as a data row', () => {
+      const { container } = render(
+        <DataView
+          data={[{ title: 'Parent', subRows: [{ title: 'Child' }] }]}
+          fields={[{ accessorKey: 'title', label: 'Title' }]}
+          defaultSort={{ name: 'title', order: 'asc' }}
+        >
+          <DataView.List columns={[{ accessorKey: 'title' }]} />
+        </DataView>
+      );
+      expect(getSlot(container, 'data-view-list-row')).toHaveTextContent(
+        'Parent'
+      );
+    });
   });
 
   describe('Wire-format translation', () => {
@@ -1094,6 +1328,69 @@ describe('DataView', () => {
       expect(
         document.querySelectorAll('[data-slot="filter-chip"]')
       ).toHaveLength(2);
+    });
+
+    it('keeps every row while a multiselect filter has no option picked', async () => {
+      const user = userEvent.setup();
+      const onQueryChange = vi.fn();
+      render(
+        <DataView
+          data={mockData}
+          fields={multiselectFields}
+          defaultSort={defaultSort}
+          onQueryChange={onQueryChange}
+        >
+          <DataView.Filters />
+          <DataView.List variant='table' columns={mockColumns} />
+        </DataView>
+      );
+      const toggleActive = async () => {
+        const option = await screen.findByRole('option', { name: 'Active' });
+        fireEvent.pointerDown(option);
+        fireEvent.click(option);
+        await act(async () => {
+          await new Promise(resolve => setTimeout(resolve, 0));
+        });
+      };
+
+      await user.click(screen.getByRole('button', { name: /filter/i }));
+      await user.click(await screen.findByRole('menuitem', { name: 'Status' }));
+      expect(screen.getByText('Jane Smith')).toBeInTheDocument();
+      expect(onQueryChange).not.toHaveBeenCalled();
+
+      fireEvent.click(getSlot(document.body, 'filter-chip-value') as Element);
+      await toggleActive();
+      expect(screen.queryByText('Jane Smith')).not.toBeInTheDocument();
+
+      await toggleActive();
+      expect(screen.getByText('Jane Smith')).toBeInTheDocument();
+      expect(onQueryChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ filters: [] }),
+        expect.anything()
+      );
+    });
+
+    it('leaves a multiselect value that is not an array out of the server query', () => {
+      const onQueryChange = vi.fn();
+      render(
+        <DataView
+          data={mockData}
+          fields={multiselectFields}
+          defaultSort={defaultSort}
+          mode='server'
+          defaultQuery={{
+            filters: [{ name: 'status', operator: 'in', value: 'active' }]
+          }}
+          onQueryChange={onQueryChange}
+        >
+          <DataView.Filters />
+        </DataView>
+      );
+      expect(getSlot(document.body, 'filter-chip')).toBeInTheDocument();
+      expect(onQueryChange).toHaveBeenCalledWith(
+        expect.objectContaining({ filters: [] }),
+        expect.anything()
+      );
     });
 
     it('calls onQueryChange in server mode after query change', async () => {

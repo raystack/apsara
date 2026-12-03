@@ -1,7 +1,6 @@
 export {
   FilterChip,
   type FilterChipCalendarProps,
-  type FilterChipOperationProps,
   type FilterChipOperations,
   type FilterChipProps,
   type FilterChipSelectProps,
