@@ -121,6 +121,33 @@ export const autocompleteDemo = {
   selectProps={{ autocomplete: true }}
 />`
 };
+export const virtualizedDemo = {
+  type: 'code',
+  code: `
+function VirtualizedDemo() {
+  const options = React.useMemo(
+    () =>
+      Array.from({ length: 10000 }, (_, i) => ({
+        label: \`User \${i + 1}\`,
+        value: i
+      })),
+    []
+  );
+  return (
+    <FilterChip
+      label="Owner"
+      leadingIcon={<Info />}
+      columnType="multiselect"
+      options={options}
+      selectProps={{
+        autocomplete: true,
+        virtualized: true,
+        slotProps: { content: { style: { width: 200 } } }
+      }}
+    />
+  );
+}`
+};
 export const calendarPropsDemo = {
   type: 'code',
   tabs: [

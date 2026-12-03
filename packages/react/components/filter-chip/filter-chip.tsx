@@ -36,7 +36,7 @@ import {
 } from '~/types/filters';
 import { Flex } from '../flex';
 import { Input } from '../input';
-import { Select } from '../select';
+import { Select, type SelectContentProps } from '../select';
 import {
   BaseSelectProps,
   type SelectChangeEventDetails
@@ -136,6 +136,28 @@ export type FilterChipCalendarProps = Pick<
   showCalendarIcon?: boolean;
 };
 
+export type FilterChipSelectProps = BaseSelectProps & {
+  /** Props for the parts of the `Select`. */
+  slotProps?: {
+    /** Props for the popup, for example a `className` that sets the width. */
+    content?: Omit<SelectContentProps, 'children'>;
+  };
+} & (
+    | {
+        /**
+         * Renders only the visible options. Needs `autocomplete`.
+         * @default false
+         */
+        virtualized?: false;
+      }
+    | {
+        virtualized: true;
+        autocomplete: true;
+        /** The chip renders the rows from `options`. */
+        items?: never;
+      }
+  );
+
 export type FilterChipOperations =
   | FilterOperator<string>[]
   | ((defaults: FilterOperator<string>[]) => FilterOperator<string>[]);
@@ -203,7 +225,7 @@ export interface FilterChipProps
    */
   operations?: FilterChipOperations;
   /** Props for the `Select` of a `select` or `multiselect` chip. */
-  selectProps?: BaseSelectProps;
+  selectProps?: FilterChipSelectProps;
   /** Props forwarded to the `Calendar` for `columnType="date"`. */
   calendarProps?: FilterChipCalendarProps;
 }
@@ -236,6 +258,7 @@ export const FilterChip = ({
   calendarProps,
   ...props
 }: FilterChipProps) => {
+  const { slotProps: selectSlotProps, ...selectRootProps } = selectProps ?? {};
   const computedOperations = useMemo(() => {
     const defaults: FilterOperator<string>[] = filterOperators[columnType];
     if (!operations) return defaults;
@@ -320,6 +343,14 @@ export const FilterChip = ({
     () => (Array.isArray(filterValue) ? filterValue.map(String) : []),
     [filterValue]
   );
+  /* A virtualized `Select` renders the rows from `items`. */
+  const isVirtualized = !!(
+    selectRootProps.autocomplete && selectRootProps.virtualized
+  );
+  const selectItems = useMemo(
+    () => options.map(o => ({ value: String(o.value), label: o.label })),
+    [options]
+  );
 
   const handleOperationChange = useCallback(
     (next: FilterOperation, eventDetails: SelectChangeEventDetails) => {
@@ -388,7 +419,9 @@ export const FilterChip = ({
               ? { multiple: true, value: selectedValues }
               : { multiple: false, value: filterValue.toString() })}
             onValueChange={handleSelectValueChange}
-            {...selectProps}
+            {...(selectRootProps.virtualized
+              ? { ...selectRootProps, items: selectItems }
+              : selectRootProps)}
           >
             <Select.Trigger
               iconProps={{
@@ -406,15 +439,16 @@ export const FilterChip = ({
                   : undefined}
               </Select.Value>
             </Select.Trigger>
-            <Select.Content data-variant='filter'>
-              {options.map(opt => (
-                <Select.Item
-                  key={opt.value.toString()}
-                  value={opt.value.toString()}
-                >
-                  {opt.label}
-                </Select.Item>
-              ))}
+            <Select.Content {...selectSlotProps?.content} data-variant='filter'>
+              {!isVirtualized &&
+                options.map(opt => (
+                  <Select.Item
+                    key={opt.value.toString()}
+                    value={opt.value.toString()}
+                  >
+                    {opt.label}
+                  </Select.Item>
+                ))}
             </Select.Content>
           </Select>
         );

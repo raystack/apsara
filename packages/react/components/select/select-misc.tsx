@@ -9,7 +9,7 @@ import { ComponentProps, Fragment, ReactNode } from 'react';
 import { Label, type LabelProps } from '../label';
 import { getMatch } from '../menu/utils';
 import styles from './select.module.css';
-import { useSelectContext } from './select-root';
+import { useSelectContext, useSelectValue } from './select-root';
 
 export interface SelectGroupProps extends SelectPrimitive.Group.Props {}
 
@@ -73,14 +73,19 @@ export function SelectEmpty({
   children,
   ...props
 }: SelectEmptyProps) {
-  const { autocomplete, autocompleteMode, items, inputValue } =
+  const { autocomplete, autocompleteMode, inputValue, virtualized } =
     useSelectContext();
+  const { items } = useSelectValue();
 
-  const hasMatch = Object.values(items).some(
-    item =>
-      autocompleteMode === 'manual' ||
-      getMatch(item.value, item.children, inputValue)
-  );
+  /* Virtualized items do not register, and Base UI's Empty counts the root
+     `items` they come from. */
+  const hasMatch =
+    !virtualized &&
+    Object.values(items).some(
+      item =>
+        autocompleteMode === 'manual' ||
+        getMatch(item.value, item.children, inputValue)
+    );
 
   // Base UI's Empty counts only root `items`, so the match check happens here.
   // Its live region must stay mounted to announce, so only the children toggle.

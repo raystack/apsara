@@ -8,13 +8,16 @@ import { useControlled } from '@base-ui/utils/useControlled';
 import {
   createContext,
   ReactNode,
+  RefObject,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState
 } from 'react';
 import { useFieldContext } from '../field';
-import { ItemType } from './types';
+import { ItemType, SelectOption } from './types';
 
 interface CommonProps {
   /**
@@ -30,13 +33,15 @@ interface CommonProps {
 }
 
 interface SelectContextValue extends CommonProps {
-  value?: string | string[];
   inputValue?: string;
   registerItem: (item: ItemType) => void;
   unregisterItem: (value: string) => void;
   multiple: boolean;
-  items: Record<string, ItemType>;
   hasItems?: boolean;
+  virtualized?: boolean;
+  /** Labels of the root `items`, by value. `Select.Value` reads them. */
+  labels: Map<string, string>;
+  scrollToIndexRef: RefObject<((index: number) => void) | null>;
 }
 
 interface UseSelectContext extends SelectContextValue {
@@ -64,6 +69,20 @@ export const useSelectContext = (): UseSelectContext => {
     shouldFilter
   };
 };
+
+interface SelectValueContextValue {
+  value?: string | string[];
+  /** The registered `Select.Item`s, by value. */
+  items: Record<string, ItemType>;
+}
+
+/* Every item reads `SelectContext`. State that changes on a pick or a
+   registration stays here, so items do not re-render. */
+const SelectValueContext = createContext<SelectValueContextValue>({
+  items: {}
+});
+
+export const useSelectValue = () => useContext(SelectValueContext);
 
 /** Base UI's `eventDetails`, from Combobox when `autocomplete` is set. */
 export type SelectChangeEventDetails =
@@ -106,9 +125,23 @@ export interface BaseSelectProps extends CommonProps {
   required?: boolean;
   /** Name of the field when the select is submitted with a form. */
   name?: string;
-  /** All item values. With `autocomplete`, setting it turns off the filtering of the `Select.Item` children. It has no effect without `autocomplete`. */
-  items?: string[];
+  /** All items, as values or `{ value, label }` objects. With `autocomplete`, setting it turns off the filtering of the `Select.Item` children and the search matches the labels. It has no effect without `autocomplete`. */
+  items?: string[] | SelectOption[];
 }
+
+export type SelectVirtualizedProps =
+  | {
+      /**
+       * Renders only the visible items of `items`. Needs `autocomplete` and `items`.
+       * @default false
+       */
+      virtualized?: false;
+    }
+  | {
+      virtualized: true;
+      autocomplete: true;
+      items: string[] | SelectOption[];
+    };
 
 export interface SingleSelectProps extends BaseSelectProps {
   /**
@@ -141,7 +174,8 @@ export interface MultipleSelectProps extends BaseSelectProps {
   defaultValue?: string[];
 }
 
-export type SelectRootProps = SingleSelectProps | MultipleSelectProps;
+export type SelectRootProps = (SingleSelectProps | MultipleSelectProps) &
+  SelectVirtualizedProps;
 
 export const SelectRoot = (props: SelectRootProps) => {
   const {
@@ -161,9 +195,65 @@ export const SelectRoot = (props: SelectRootProps) => {
     disabled,
     required,
     name,
-    items: itemsProp,
+    items,
+    virtualized = false,
     ...rest
   } = props;
+  /* The `SelectVirtualizedProps` union makes `items` an intersection. */
+  const itemsProp: BaseSelectProps['items'] = items;
+
+  const options = useMemo(
+    () =>
+      itemsProp?.map(item =>
+        typeof item === 'string' ? { value: item, label: item } : item
+      ),
+    [itemsProp]
+  );
+  const collection = useMemo(
+    () =>
+      options &&
+      ComboboxPrimitive.createItems(options, {
+        getValue: option => option.value,
+        getLabel: option => option.label
+      }),
+    [options]
+  );
+  /* `Select.Value` reads it for selected items that are not rendered. */
+  const labels = useMemo(
+    () => new Map(options?.map(o => [o.value, o.label])),
+    [options]
+  );
+  /* Virtualized rows come from `items`. Without it, the children render as usual. */
+  const isVirtualized = !!autocomplete && virtualized && !!itemsProp;
+  const scrollToIndexRef = useRef<((index: number) => void) | null>(null);
+  const prevReasonRef =
+    useRef<ComboboxPrimitive.Root.HighlightEventDetails['reason']>(null);
+  const highlightFrameRef = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(highlightFrameRef.current), []);
+  const handleItemHighlighted = useCallback(
+    (
+      _value: unknown,
+      details: ComboboxPrimitive.Root.HighlightEventDetails
+    ) => {
+      const { index, reason } = details;
+      const prevReason = prevReasonRef.current;
+      prevReasonRef.current = reason;
+      if (reason === 'pointer' || index < 0) return;
+      cancelAnimationFrame(highlightFrameRef.current);
+      if (reason === 'keyboard') {
+        scrollToIndexRef.current?.(index);
+        return;
+      }
+      /* Base UI highlights the first row when the pointer leaves the rows. */
+      if (prevReason === 'pointer') return;
+      /* The popup cannot scroll before it shows. A cleared search highlights
+         the first row and then the picked one, and only the last scrolls. */
+      highlightFrameRef.current = requestAnimationFrame(() =>
+        scrollToIndexRef.current?.(index)
+      );
+    },
+    []
+  );
 
   const fieldContext = useFieldContext();
   const resolvedRequired = required ?? fieldContext?.required;
@@ -183,7 +273,7 @@ export const SelectRoot = (props: SelectRootProps) => {
     state: 'inputValue'
   });
   const [registeredItems, setRegisteredItems] = useState<
-    SelectContextValue['items']
+    SelectValueContextValue['items']
   >({});
 
   const handleValueChange = useCallback(
@@ -236,27 +326,33 @@ export const SelectRoot = (props: SelectRootProps) => {
 
   const contextValue = useMemo(
     () => ({
-      value: computedValue,
       registerItem,
       unregisterItem,
       autocomplete,
       autocompleteMode,
       inputValue,
       multiple,
-      items: registeredItems,
-      hasItems: !!itemsProp
+      hasItems: !!itemsProp,
+      virtualized: isVirtualized,
+      labels,
+      scrollToIndexRef
     }),
     [
-      computedValue,
       registerItem,
       unregisterItem,
       autocomplete,
       autocompleteMode,
       inputValue,
       multiple,
-      registeredItems,
-      itemsProp
+      itemsProp,
+      isVirtualized,
+      labels
     ]
+  );
+
+  const valueContextValue = useMemo(
+    () => ({ value: computedValue, items: registeredItems }),
+    [computedValue, registeredItems]
   );
 
   const commonProps = {
@@ -282,13 +378,21 @@ export const SelectRoot = (props: SelectRootProps) => {
           inputValue={providedInputValue}
           defaultInputValue={defaultInputValue}
           onInputValueChange={handleInputValueChange}
-          filter={itemsProp ? undefined : null}
-          items={itemsProp}
+          filter={
+            itemsProp && (autocompleteMode === 'auto' || !isVirtualized)
+              ? undefined
+              : null
+          }
+          items={collection}
+          virtualized={isVirtualized}
+          onItemHighlighted={isVirtualized ? handleItemHighlighted : undefined}
           loopFocus={false}
           // @ts-ignore @base-ui/react@1.3.0 ComboboxRootProps types `autoHighlight` as `boolean | undefined`, but the runtime accepts `always | input-change`. Remove when upstream types are corrected.
           autoHighlight='always'
         >
-          {children}
+          <SelectValueContext value={valueContextValue}>
+            {children}
+          </SelectValueContext>
         </ComboboxPrimitive.Root>
       </SelectContext>
     );
@@ -296,7 +400,11 @@ export const SelectRoot = (props: SelectRootProps) => {
 
   return (
     <SelectContext.Provider value={contextValue}>
-      <SelectPrimitive.Root {...commonProps}>{children}</SelectPrimitive.Root>
+      <SelectPrimitive.Root {...commonProps}>
+        <SelectValueContext value={valueContextValue}>
+          {children}
+        </SelectValueContext>
+      </SelectPrimitive.Root>
     </SelectContext.Provider>
   );
 };

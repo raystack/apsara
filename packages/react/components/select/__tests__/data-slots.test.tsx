@@ -136,6 +136,19 @@ describe('Select data-slot contract', () => {
     expect(getSlot(container, 'select-label')).not.toBeNull();
   });
 
+  it('exposes the virtual rows slot', () => {
+    render(
+      <Select autocomplete virtualized items={FRUIT_OPTIONS}>
+        <Select.Trigger>
+          <Select.Value placeholder='Select a fruit' />
+        </Select.Trigger>
+        <Select.Content />
+      </Select>
+    );
+    // The autocomplete popup stays mounted in the body while closed.
+    expect(getSlot(document.body, 'select-virtual-rows')).not.toBeNull();
+  });
+
   it('exposes the empty slot', () => {
     const { container } = render(
       <Select>

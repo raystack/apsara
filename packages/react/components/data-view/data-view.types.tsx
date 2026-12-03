@@ -21,7 +21,7 @@ import type {
   NumberFilterOperatorType,
   SelectFilterOperatorType
 } from '~/types/filters';
-import type { BaseSelectProps } from '../select/select-root';
+import type { FilterChipSelectProps } from '../filter-chip';
 import type { DataViewFeatures } from './features';
 
 /** The TanStack table that `DataView` builds, as returned by `useDataView().table`. */
@@ -151,7 +151,7 @@ export interface DataViewField<TData = unknown> {
   defaultFilterValue?: DataViewFilterValue;
   /** Props for the filter's control. The `Select` of a `select` or `multiselect` filter receives `select`. */
   filterProps?: {
-    select?: BaseSelectProps;
+    select?: FilterChipSelectProps;
   };
 
   // ordering / grouping / visibility capability

@@ -4,7 +4,7 @@ import { cx } from 'class-variance-authority';
 import { ComponentProps, ReactNode, useCallback, useMemo } from 'react';
 import styles from './select.module.css';
 import { SelectMultipleValue } from './select-multiple-value';
-import { useSelectContext } from './select-root';
+import { useSelectContext, useSelectValue } from './select-root';
 import { ItemType } from './types';
 
 type ValueType = Omit<ItemType, 'children'>;
@@ -23,16 +23,20 @@ export function SelectValue({
   className,
   ...props
 }: SelectValueProps) {
-  const { value, items, multiple } = useSelectContext();
+  const { multiple, labels } = useSelectContext();
+  const { value, items } = useSelectValue();
 
   const hasValue = multiple
     ? Array.isArray(value) && value.length > 0
     : !!value;
 
+  /* Virtualized items do not register, so their labels come from `items`. */
   const getItem = useCallback(
     (v: string): ItemType =>
-      items[v]?.value === v ? items[v] : { value: v, children: v },
-    [items]
+      items[v]?.value === v
+        ? items[v]
+        : { value: v, children: labels.get(v) ?? v },
+    [items, labels]
   );
 
   const item = useMemo(() => {
