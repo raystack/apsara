@@ -70,7 +70,6 @@ Component pages sort alphabetically. Other sections, such as `theme`, set their 
 | `@raystack/apsara/style.css` | Styles, with fonts |
 | `@raystack/apsara/style-no-fonts.css` | Styles, without fonts |
 | `@raystack/apsara/normalize.css` | CSS reset |
-| `@raystack/apsara/v1` | Legacy alias of the root entry. Do not use it in new code. |
 
 ## Scripts
 

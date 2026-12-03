@@ -115,8 +115,6 @@ import { MagnifyingGlassIcon, Cross2Icon } from "@raystack/apsara/icons";
 import { useCopyToClipboard } from "@raystack/apsara/hooks";
 ```
 
-> `@raystack/apsara/v1` is an alias of the root entry kept for compatibility; new code should import from `@raystack/apsara`.
-
 ## First component
 
 ```tsx
