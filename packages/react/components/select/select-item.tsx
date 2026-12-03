@@ -5,7 +5,7 @@ import {
   Select as SelectPrimitive
 } from '@base-ui/react';
 import { cx } from 'class-variance-authority';
-import { ReactNode, useLayoutEffect } from 'react';
+import { memo, ReactNode, useLayoutEffect } from 'react';
 import { Checkbox } from '../checkbox';
 import { getMatch } from '../menu/utils';
 import { Text } from '../text';
@@ -23,7 +23,7 @@ export interface SelectItemProps extends SelectPrimitive.Item.Props {
   index?: number;
 }
 
-export function SelectItem({
+function SelectItemInner({
   className,
   children,
   value: providedValue,
@@ -114,4 +114,6 @@ export function SelectItem({
     />
   );
 }
+/* A controlled parent re-renders on each pick and creates new item elements. */
+export const SelectItem = memo(SelectItemInner);
 SelectItem.displayName = 'Select.Item';
