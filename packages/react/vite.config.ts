@@ -12,7 +12,6 @@ const externals = [
   ...Object.keys(pkg.peerDependencies)
 ];
 
-/** Writes `style-no-fonts.css`: `style.css` without the Google Fonts imports. */
 const noFonts = (): Plugin => ({
   name: 'apsara-no-fonts',
   apply: 'build',
@@ -27,14 +26,11 @@ const noFonts = (): Plugin => ({
   }
 });
 
-/** Matches a module specifier after `from`, `import(`, or a bare `import`. */
 const SPECIFIER = /(\bfrom\s*|\bimport\s*\(\s*|^import\s*)(['"])([^'"]+)\2/gm;
 
 /**
- * Runs tsc, which writes to `dist` (`tsconfig.build.json`), then writes a
- * `.d.cts` copy of each `.d.ts`. tsc keeps `~/` aliases and extensionless
- * paths as written, and neither resolves under `node16`, so each one becomes
- * a relative `.js` or `.cjs` path.
+ * tsc keeps `~/` aliases and extensionless paths, and neither resolves under
+ * `node16`. Each one becomes a relative `.js` path, or `.cjs` in the `.d.cts`.
  */
 const declarations = (): Plugin => ({
   name: 'apsara-declarations',
@@ -95,8 +91,6 @@ export default defineConfig({
   build: {
     target: 'esnext',
     minify: false,
-    // Lightning CSS minifies style.css and adds the vendor prefixes that the
-    // browsers in `cssTarget` need.
     cssMinify: 'lightningcss',
     cssTarget: ['chrome109', 'firefox115', 'safari15', 'ios15'],
     lib: {
