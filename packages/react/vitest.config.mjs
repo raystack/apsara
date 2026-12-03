@@ -8,7 +8,7 @@ export default defineConfig({
     globals: true,
     pool: 'vmForks',
     // VM contexts leak memory, so a worker restarts when it passes this.
-    vmMemoryLimit: '200MB',
+    vmMemoryLimit: '250MB',
     css: {
       modules: {
         classNameStrategy: 'stable'
