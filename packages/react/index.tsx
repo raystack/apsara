@@ -246,7 +246,6 @@ export { Fieldset, type FieldsetProps } from './components/fieldset';
 export {
   FilterChip,
   type FilterChipCalendarProps,
-  type FilterChipOperationProps,
   type FilterChipOperations,
   type FilterChipProps,
   type FilterChipSelectProps,

@@ -144,14 +144,6 @@ export type FilterChipSelectProps = BaseSelectProps & {
   };
 };
 
-export type FilterChipOperationProps = {
-  /** Props for the parts of the operation dropdown. */
-  slotProps?: {
-    /** Props for the popup, for example a `className` that sets the width. */
-    content?: Omit<SelectContentProps, 'children'>;
-  };
-};
-
 export type FilterChipOperations =
   | FilterOperator<string>[]
   | ((defaults: FilterOperator<string>[]) => FilterOperator<string>[]);
@@ -222,8 +214,6 @@ export interface FilterChipProps
   selectProps?: FilterChipSelectProps;
   /** Props forwarded to the `Calendar` for `columnType="date"`. */
   calendarProps?: FilterChipCalendarProps;
-  /** Props for the operation dropdown. */
-  operationProps?: FilterChipOperationProps;
 }
 
 /**
@@ -252,7 +242,6 @@ export const FilterChip = ({
   operations,
   selectProps,
   calendarProps,
-  operationProps,
   ...props
 }: FilterChipProps) => {
   const { slotProps: selectSlotProps, ...selectRootProps } = selectProps ?? {};
@@ -554,7 +543,6 @@ export const FilterChip = ({
         value={operation}
         onChange={handleOperationChange}
         showAlternateLabel={isMultiSelectColumn && selectedValues.length <= 1}
-        contentProps={operationProps?.slotProps?.content}
       />
       {renderValueInput()}
       {showOnRemove && (

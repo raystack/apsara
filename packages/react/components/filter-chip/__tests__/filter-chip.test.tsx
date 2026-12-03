@@ -1124,24 +1124,6 @@ describe('FilterChip', () => {
       expect(content).toHaveClass('value-popup');
       expect(content).toHaveAttribute('data-variant', 'filter');
     });
-
-    it('passes operationProps.slotProps.content to the operation popup', async () => {
-      const { container } = render(
-        <FilterChip
-          label='Name'
-          operationProps={{
-            slotProps: { content: { className: 'operation-popup' } }
-          }}
-        />
-      );
-      await flush();
-      fireEvent.click(getSlot(container, 'filter-chip-operation') as Element);
-      await flush();
-      const content = screen
-        .getByLabelText('Filter Name contains')
-        .closest('[data-slot="select-content"]');
-      expect(content).toHaveClass('operation-popup');
-    });
   });
 
   describe('Forwarded HTML attributes', () => {
