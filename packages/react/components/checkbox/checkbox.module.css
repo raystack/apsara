@@ -25,6 +25,12 @@
     border-color var(--rs-duration-normal) var(--rs-ease-out);
 }
 
+/* TODO: @rohanchkrabrty remove after base ui pr is released */
+.checkbox + input[type="checkbox"]:not([name]):not([required]) {
+  width: 0 !important;
+  height: 0 !important;
+}
+
 /* Size variants */
 .medium {
   width: var(--rs-space-5);
@@ -65,7 +71,7 @@
 
 .checkbox[data-checked] {
   background: var(--rs-color-background-accent-emphasis);
-  border: none;
+  border-style: none;
 }
 
 .checkbox[data-checked]:hover {
@@ -75,13 +81,13 @@
 /* Indeterminate state */
 .checkbox[data-indeterminate] {
   background: var(--rs-color-background-neutral-tertiary);
-  border: none;
+  border-style: none;
 }
 
 /* A5: Indeterminate hover visual feedback */
 .checkbox[data-indeterminate]:hover {
   background: var(--rs-color-background-neutral-secondary);
-  border: none;
+  border-style: none;
 }
 
 /* A2: Read-only styling */
@@ -109,14 +115,14 @@
 .checkbox[data-disabled][data-checked],
 .checkbox[data-disabled][data-checked]:hover {
   background: var(--rs-color-background-accent-emphasis);
-  border: none;
+  border-style: none;
 }
 
 /* A4: Preserve indeterminate state when disabled */
 .checkbox[data-disabled][data-indeterminate],
 .checkbox[data-disabled][data-indeterminate]:hover {
   background: var(--rs-color-background-neutral-tertiary);
-  border: none;
+  border-style: none;
 }
 
 .indicator {
@@ -126,29 +132,33 @@
   width: 100%;
   height: 100%;
   color: var(--rs-color-foreground-accent-emphasis);
-  transition: opacity var(--rs-duration-fast) var(--rs-ease-out);
 }
 
-.indicator[data-starting-style],
-.indicator[data-ending-style],
 .indicator[data-unchecked] {
   opacity: 0;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .indicator {
-    transition:
-      opacity var(--rs-duration-fast) var(--rs-ease-out),
-      transform var(--rs-duration-fast) var(--rs-ease-out);
-  }
-
-  .indicator[data-starting-style],
-  .indicator[data-ending-style] {
-    transform: scale(0.8);
-  }
 }
 
 .icon {
   width: 100%;
   height: 100%;
+  animation: icon-in var(--rs-duration-fast) var(--rs-ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .icon {
+    animation-name: icon-in-scale;
+  }
+}
+
+@keyframes icon-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes icon-in-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
 }
