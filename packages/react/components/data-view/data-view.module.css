@@ -627,24 +627,18 @@
 }
 
 /* Scrolled-under edges: header hairline and group-anchor hairline appear only
-   once content scrolls beneath them. Longhands only: a minifier that sorts
-   declarations, such as cssnano, can move an `animation` shorthand after
-   `animation-timeline`, which resets it. */
+   once content scrolls beneath them. See table.module.css for rationale. */
 @supports (animation-timeline: scroll()) {
   .listHeader {
     border-bottom-color: transparent;
-    animation-name: list-header-edge;
-    animation-timing-function: linear;
-    animation-fill-mode: both;
+    animation: list-header-edge linear both;
     animation-timeline: scroll(nearest block);
     animation-range: 0px 24px;
   }
 
   .listGroupAnchor {
     box-shadow: 0 0.5px 0 0 transparent;
-    animation-name: list-anchor-edge;
-    animation-timing-function: linear;
-    animation-fill-mode: both;
+    animation: list-anchor-edge linear both;
     animation-timeline: scroll(nearest block);
     animation-range: 0px 24px;
   }
