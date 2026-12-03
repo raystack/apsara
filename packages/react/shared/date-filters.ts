@@ -1,12 +1,5 @@
-import type { FilterFn } from '@tanstack/table-core';
 import { format, isExists, isValid, parseISO } from 'date-fns';
-import type {
-  DateFilterOperatorType,
-  FilterDataType,
-  FilterTypes,
-  FilterValue
-} from '~/types/filters';
-import { FilterType } from '~/types/filters';
+import type { DateFilterOperatorType, FilterPredicate } from '~/types/filters';
 
 /* `uuuu`, not `yyyy`: year-of-era formats JS year 0 as `'0001'`. */
 const DAY_KEY_FORMAT = 'uuuu-MM-dd';
@@ -60,28 +53,21 @@ const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})/;
    of these. */
 function onDay(
   test: (day: string, filterDay: string) => boolean
-): FilterFn<unknown> {
-  return (row, columnId, filterValue: FilterValue) => {
-    const day = toDayKey(row.getValue(columnId));
+): FilterPredicate {
+  return (value, filterValue) => {
+    const day = toDayKey(value);
     const filterDay = toDayKey(filterValue.date);
     return day !== null && filterDay !== null && test(day, filterDay);
   };
 }
 
 /* A row with no readable date is still not the filter's day. */
-const notOnDay: FilterFn<unknown> = (
-  row,
-  columnId,
-  filterValue: FilterValue
-) => {
+const notOnDay: FilterPredicate = (value, filterValue) => {
   const filterDay = toDayKey(filterValue.date);
-  return filterDay !== null && toDayKey(row.getValue(columnId)) !== filterDay;
+  return filterDay !== null && toDayKey(value) !== filterDay;
 };
 
-export const dateFilterFns: Record<
-  DateFilterOperatorType,
-  FilterFn<unknown>
-> = {
+export const dateFilterFns: Record<DateFilterOperatorType, FilterPredicate> = {
   eq: onDay((day, filterDay) => day === filterDay),
   neq: notOnDay,
   lt: onDay((day, filterDay) => day < filterDay),
@@ -89,24 +75,3 @@ export const dateFilterFns: Record<
   gt: onDay((day, filterDay) => day > filterDay),
   gte: onDay((day, filterDay) => day >= filterDay)
 };
-
-type TypedFilter = {
-  name: string;
-  _type?: FilterTypes;
-  _dataType?: FilterDataType;
-};
-
-/* A query from the consumer carries no filter types, and a date filter without
-   one never reaches the date comparisons. Only dates are typed here, because a
-   type changes how string and number filters are sent. A date filter sends
-   its day key as a string. */
-export function withDateFilterTypes<Filter extends TypedFilter>(
-  filters: Filter[],
-  fields: { accessorKey?: unknown; filterType?: FilterTypes }[]
-): Filter[] {
-  return filters.map(filter => {
-    const field = fields.find(f => f.accessorKey === filter.name);
-    if (filter._type || field?.filterType !== FilterType.date) return filter;
-    return { ...filter, _type: FilterType.date, _dataType: 'string' };
-  });
-}

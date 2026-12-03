@@ -67,11 +67,11 @@ describe('FilterChip', () => {
     it('falls back to the first operation when the type does not have it', async () => {
       expect(
         await operationText(<FilterChip label='Name' operation='in' />)
-      ).toBe('is');
+      ).toBe('contains');
     });
 
     it('shows the first operation when the prop is absent', async () => {
-      expect(await operationText(<FilterChip label='Name' />)).toBe('is');
+      expect(await operationText(<FilterChip label='Name' />)).toBe('contains');
     });
 
     it('reads the operation from a custom list', async () => {
@@ -98,7 +98,7 @@ describe('FilterChip', () => {
     it('falls back to the first operation when the list does not have the default', async () => {
       expect(
         await operationText(<FilterChip label='Name' defaultOperation='in' />)
-      ).toBe('is');
+      ).toBe('contains');
     });
 
     it('prefers the operation prop over the default', async () => {
@@ -265,7 +265,7 @@ describe('FilterChip', () => {
 
       expect(onOperationChange).not.toHaveBeenCalled();
       expect(getSlot(container, 'filter-chip-operation')).toHaveTextContent(
-        'is'
+        'contains'
       );
     });
 
@@ -314,7 +314,7 @@ describe('FilterChip', () => {
 
       const { container } = render(<FilterChip label='Name' />);
       expect(getSlot(container, 'filter-chip-operation')).toHaveTextContent(
-        'is'
+        'contains'
       );
     });
 
@@ -331,7 +331,7 @@ describe('FilterChip', () => {
 
       const { container } = render(<FilterChip label='Name' />);
       expect(getSlot(container, 'filter-chip-operation')).toHaveTextContent(
-        'is'
+        'contains'
       );
     });
 

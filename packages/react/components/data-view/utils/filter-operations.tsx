@@ -1,11 +1,10 @@
-import type { FilterFn } from '@tanstack/table-core';
-
 import { dateFilterFns, toDayKey } from '~/shared/date-filters';
 import {
   DateFilterOperatorType,
   EmptyFilterValue,
   FilterDataType,
   FilterOperatorTypes,
+  FilterPredicate,
   FilterType,
   FilterTypes,
   FilterValue,
@@ -21,86 +20,102 @@ import type {
 } from '../data-view.types';
 
 export type FilterFunctionsMap = {
-  number: Record<NumberFilterOperatorType, FilterFn<unknown>>;
-  string: Record<StringFilterOperatorType, FilterFn<unknown>>;
-  date: Record<DateFilterOperatorType, FilterFn<unknown>>;
-  select: Record<SelectFilterOperatorType, FilterFn<unknown>>;
-  multiselect: Record<MultiSelectFilterOperatorType, FilterFn<unknown>>;
+  number: Record<NumberFilterOperatorType, FilterPredicate>;
+  string: Record<StringFilterOperatorType, FilterPredicate>;
+  date: Record<DateFilterOperatorType, FilterPredicate>;
+  select: Record<SelectFilterOperatorType, FilterPredicate>;
+  multiselect: Record<MultiSelectFilterOperatorType, FilterPredicate>;
 };
 
 export const filterOperationsMap: FilterFunctionsMap = {
   number: {
-    eq: (row, columnId, filterValue: FilterValue) =>
-      Number(row.getValue(columnId)) === Number(filterValue.value),
-    neq: (row, columnId, filterValue: FilterValue) =>
-      Number(row.getValue(columnId)) !== Number(filterValue.value),
-    lt: (row, columnId, filterValue: FilterValue) =>
-      Number(row.getValue(columnId)) < Number(filterValue.value),
-    lte: (row, columnId, filterValue: FilterValue) =>
-      Number(row.getValue(columnId)) <= Number(filterValue.value),
-    gt: (row, columnId, filterValue: FilterValue) =>
-      Number(row.getValue(columnId)) > Number(filterValue.value),
-    gte: (row, columnId, filterValue: FilterValue) =>
-      Number(row.getValue(columnId)) >= Number(filterValue.value)
+    eq: (value, filterValue) => Number(value) === Number(filterValue.value),
+    neq: (value, filterValue) => Number(value) !== Number(filterValue.value),
+    lt: (value, filterValue) => Number(value) < Number(filterValue.value),
+    lte: (value, filterValue) => Number(value) <= Number(filterValue.value),
+    gt: (value, filterValue) => Number(value) > Number(filterValue.value),
+    gte: (value, filterValue) => Number(value) >= Number(filterValue.value)
   },
   string: {
-    eq: (row, columnId, filterValue: FilterValue) =>
-      String(row.getValue(columnId)).toLowerCase() ===
-      String(filterValue.value).toLowerCase(),
-    neq: (row, columnId, filterValue: FilterValue) =>
-      String(row.getValue(columnId)).toLowerCase() !==
-      String(filterValue.value).toLowerCase(),
-    contains: (row, columnId, filterValue: FilterValue) => {
-      const columnValue = String(row.getValue(columnId)).toLowerCase();
-      const filterStr = String(filterValue.value).toLowerCase();
-      return columnValue.includes(filterStr);
-    },
-    starts_with: (row, columnId, filterValue: FilterValue) => {
-      const columnValue = String(row.getValue(columnId)).toLowerCase();
-      const filterStr = String(filterValue.value).toLowerCase();
-      return columnValue.startsWith(filterStr);
-    },
-    ends_with: (row, columnId, filterValue: FilterValue) => {
-      const columnValue = String(row.getValue(columnId)).toLowerCase();
-      const filterStr = String(filterValue.value).toLowerCase();
-      return columnValue.endsWith(filterStr);
-    }
+    eq: (value, filterValue) =>
+      String(value).toLowerCase() === String(filterValue.value).toLowerCase(),
+    neq: (value, filterValue) =>
+      String(value).toLowerCase() !== String(filterValue.value).toLowerCase(),
+    contains: (value, filterValue) =>
+      String(value)
+        .toLowerCase()
+        .includes(String(filterValue.value).toLowerCase()),
+    starts_with: (value, filterValue) =>
+      String(value)
+        .toLowerCase()
+        .startsWith(String(filterValue.value).toLowerCase()),
+    ends_with: (value, filterValue) =>
+      String(value)
+        .toLowerCase()
+        .endsWith(String(filterValue.value).toLowerCase())
   },
   date: dateFilterFns,
   select: {
-    eq: (row, columnId, filterValue: FilterValue) => {
-      if (String(filterValue.value) === EmptyFilterValue)
-        return row.getValue(columnId) === '';
-      return String(row.getValue(columnId)) === String(filterValue.value);
+    eq: (value, filterValue) => {
+      if (String(filterValue.value) === EmptyFilterValue) return value === '';
+      return String(value) === String(filterValue.value);
     },
-    neq: (row, columnId, filterValue: FilterValue) => {
-      if (String(filterValue.value) === EmptyFilterValue)
-        return row.getValue(columnId) !== '';
-      return String(row.getValue(columnId)) !== String(filterValue.value);
+    neq: (value, filterValue) => {
+      if (String(filterValue.value) === EmptyFilterValue) return value !== '';
+      return String(value) !== String(filterValue.value);
     }
   },
+  // The chip shows a value that is not an array as no option picked.
   multiselect: {
-    in: (row, columnId, filterValue: FilterValue) => {
-      if (!Array.isArray(filterValue.value)) return false;
+    in: (value, filterValue) => {
+      if (!Array.isArray(filterValue.value)) return true;
       return filterValue.value
-        .map(value => (value === EmptyFilterValue ? '' : String(value)))
-        .includes(String(row.getValue(columnId)));
+        .map(option => (option === EmptyFilterValue ? '' : String(option)))
+        .includes(String(value));
     },
-    notin: (row, columnId, filterValue: FilterValue) => {
-      if (!Array.isArray(filterValue.value)) return false;
+    notin: (value, filterValue) => {
+      if (!Array.isArray(filterValue.value)) return true;
       return !filterValue.value
-        .map(value => (value === EmptyFilterValue ? '' : String(value)))
-        .includes(String(row.getValue(columnId)));
+        .map(option => (option === EmptyFilterValue ? '' : String(option)))
+        .includes(String(value));
     }
   }
 } as const;
 
-export function getFilterFn<T extends keyof FilterFunctionsMap>(
-  type: T,
+/** The part of a table row that a filter reads. */
+export interface FilterableRow {
+  getValue: (columnId: string) => unknown;
+}
+
+/** Tests one row against a filter. */
+export type RowFilterPredicate = (
+  row: FilterableRow,
+  columnId: string,
+  filterValue: FilterValue
+) => boolean;
+
+/**
+ * The row filter for an operator. A row whose value is an array matches when
+ * any item matches, or with `neq` and `notin` when every item does. An empty
+ * array is read as `''`.
+ */
+export function getFilterFn(
+  type: FilterTypes,
   operator: FilterOperatorTypes
-) {
-  // @ts-expect-error FilterOperatorTypes is a union of all possible operators
-  return filterOperationsMap[type][operator];
+): RowFilterPredicate | undefined {
+  const predicates: Partial<Record<FilterOperatorTypes, FilterPredicate>> =
+    filterOperationsMap[type];
+  const predicate = predicates[operator];
+  if (!predicate) return undefined;
+  const matchesEveryItem = operator === 'neq' || operator === 'notin';
+
+  return (row, columnId, filterValue) => {
+    const value = row.getValue(columnId);
+    if (!Array.isArray(value)) return predicate(value, filterValue);
+    const items = value.length > 0 ? value : [''];
+    const matches = (item: unknown) => predicate(item, filterValue);
+    return matchesEveryItem ? items.every(matches) : items.some(matches);
+  };
 }
 
 const toStringValue = (value: DataViewFilterValue) =>
@@ -177,8 +192,11 @@ export const getFilterValue = ({
   filterType?: FilterTypes;
   operator?: FilterOperatorTypes | DataViewFilterOperatorTypes;
 }): DataViewFilterValues => {
-  if (dataType === 'boolean') return { boolValue: value as boolean, value };
-  if (dataType === 'number') return { numberValue: value as number, value };
+  // `numberValue` and `boolValue` hold one value, so a multiselect joins its options into `stringValue`.
+  if (filterType !== FilterType.multiselect) {
+    if (dataType === 'boolean') return { boolValue: value as boolean, value };
+    if (dataType === 'number') return { numberValue: value as number, value };
+  }
   return handleStringBasedTypes(filterType, value, operator);
 };
 

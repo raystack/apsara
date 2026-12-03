@@ -18,7 +18,7 @@ describe('resolveFilterOperations', () => {
 
   it('defaults to string when no type is given', () => {
     expect(resolveFilterOperations().map(operation => operation.value)).toEqual(
-      ['eq', 'neq', 'contains', 'starts_with', 'ends_with']
+      ['contains', 'eq', 'neq', 'starts_with', 'ends_with']
     );
   });
 

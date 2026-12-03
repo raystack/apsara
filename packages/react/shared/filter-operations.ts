@@ -1,4 +1,5 @@
 import type {
+  FilterDataType,
   FilterOperator,
   FilterOperatorTypes,
   FilterTypes
@@ -21,6 +22,31 @@ type OperatorFilter = {
   name: string;
   operator: FilterOperatorTypes;
 };
+
+type TypedFilter = {
+  name: string;
+  _type?: FilterTypes;
+  _dataType?: FilterDataType;
+};
+
+/* A query from the consumer carries no filter types. A date filter needs its
+   type to reach the date comparisons and to send its day key as a string. A
+   multiselect filter needs it to leave out a value that is not an array. Other
+   filters stay untyped. */
+export function withFilterTypes<Filter extends TypedFilter>(
+  filters: Filter[],
+  fields: { accessorKey?: unknown; filterType?: FilterTypes }[]
+): Filter[] {
+  return filters.map(filter => {
+    if (filter._type) return filter;
+    const field = fields.find(f => f.accessorKey === filter.name);
+    if (field?.filterType === FilterType.date)
+      return { ...filter, _type: FilterType.date, _dataType: 'string' };
+    if (field?.filterType === FilterType.multiselect)
+      return { ...filter, _type: FilterType.multiselect };
+    return filter;
+  });
+}
 
 /**
  * The operations a column offers. An array replaces the operations of the

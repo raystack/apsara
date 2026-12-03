@@ -4,7 +4,10 @@ import './normalize.css';
 export { Accordion, type AccordionProps } from './components/accordion';
 export {
   AlertDialog,
-  type AlertDialogContentProps
+  type AlertDialogBodyProps,
+  type AlertDialogContentProps,
+  type AlertDialogFooterProps,
+  type AlertDialogHeaderProps
 } from './components/alert-dialog';
 export { Amount, type AmountProps } from './components/amount';
 export {
@@ -155,6 +158,7 @@ export {
   type ContextMenuProps,
   type ContextMenuRadioGroupProps,
   type ContextMenuRadioItemProps,
+  type ContextMenuSubContentProps,
   type ContextMenuSubMenuProps,
   type ContextMenuSubTriggerProps,
   type ContextMenuTriggerProps
@@ -174,8 +178,10 @@ export {
   DataViewListProps,
   DataViewProps,
   DataViewQuery,
+  type DataViewRow,
   type DataViewSearchProps,
   DataViewSort,
+  type DataViewTable,
   DataViewTimelineProps,
   type DataViewToolbarProps,
   type DataViewZeroStateProps,
@@ -444,6 +450,7 @@ export { Toolbar } from './components/toolbar';
 export {
   Tooltip,
   type TooltipContentProps,
+  type TooltipProviderProps,
   type TooltipTriggerProps
 } from './components/tooltip';
 export {
