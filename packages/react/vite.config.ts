@@ -94,7 +94,6 @@ export default defineConfig({
   css: { lightningcss: { exclude: Features.Colors } },
   build: {
     target: 'esnext',
-    sourcemap: true,
     minify: false,
     // Lightning CSS minifies style.css and adds the vendor prefixes that the
     // browsers in `cssTarget` need.
