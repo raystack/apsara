@@ -2,10 +2,10 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import labelStyles from '../../label/label.module.css';
 import { Select } from '../select';
-import { SelectRootProps } from '../select-root';
+import { SelectRootProps, useSelectContext } from '../select-root';
 
 // Mock scrollIntoView for test environment
 Object.defineProperty(Element.prototype, 'scrollIntoView', {
@@ -618,6 +618,380 @@ describe('Select', () => {
       );
       expect(getValue(container)).toHaveTextContent('Apple');
       expect(container.querySelector('[data-slot="chip"]')).toBeNull();
+    });
+  });
+
+  it('does not re-render the items when the list opens and closes', async () => {
+    const onRender = vi.fn();
+    const ContextReader = () => {
+      useSelectContext();
+      onRender();
+      return null;
+    };
+    render(
+      <Select autocomplete>
+        <Select.Trigger>
+          <Select.Value placeholder={TRIGGER_TEXT} />
+        </Select.Trigger>
+        <Select.Content>
+          <Select.Item value='apple'>Apple</Select.Item>
+        </Select.Content>
+        <ContextReader />
+      </Select>
+    );
+    await flushMicrotasks();
+    onRender.mockClear();
+    fireEvent.click(screen.getByRole('combobox'));
+    await flushMicrotasks();
+    fireEvent.keyDown(screen.getByPlaceholderText('Search...'), {
+      key: 'Escape'
+    });
+    await flushMicrotasks();
+    expect(onRender).not.toHaveBeenCalled();
+  });
+
+  describe('Virtualized', () => {
+    const ITEMS = Array.from({ length: 1000 }, (_, i) => ({
+      value: `v${i}`,
+      label: `Label ${i}`
+    }));
+    const original = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      'offsetHeight'
+    );
+
+    /* jsdom gives every element a zero size, so the virtualizer shows no rows. */
+    beforeAll(() => {
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+        configurable: true,
+        get: () => 320
+      });
+    });
+
+    afterAll(() => {
+      if (original) {
+        Object.defineProperty(HTMLElement.prototype, 'offsetHeight', original);
+      }
+    });
+
+    const VirtualizedSelect = (props: { defaultValue?: string }) => (
+      <Select autocomplete virtualized items={ITEMS} {...props}>
+        <Select.Trigger>
+          <Select.Value placeholder={TRIGGER_TEXT} />
+        </Select.Trigger>
+        <Select.Content>
+          <Select.Empty>No results</Select.Empty>
+        </Select.Content>
+      </Select>
+    );
+
+    const open = async () => {
+      fireEvent.click(screen.getByRole('combobox'));
+      await flushMicrotasks();
+    };
+
+    it('renders only the visible items', async () => {
+      render(<VirtualizedSelect />);
+      await open();
+      const options = screen.getAllByRole('option');
+      expect(options.length).toBeGreaterThan(0);
+      expect(options.length).toBeLessThan(ITEMS.length);
+      expect(options[0]).toHaveTextContent('Label 0');
+    });
+
+    it('filters the items by label', async () => {
+      render(<VirtualizedSelect />);
+      await open();
+      fireEvent.change(screen.getByPlaceholderText('Search...'), {
+        target: { value: 'Label 999' }
+      });
+      await flushMicrotasks();
+      const options = screen.getAllByRole('option');
+      expect(options).toHaveLength(1);
+      expect(options[0]).toHaveTextContent('Label 999');
+    });
+
+    it('scrolls to the first result when the search changes', async () => {
+      render(<VirtualizedSelect />);
+      await open();
+      const list = screen.getByRole('listbox');
+      const scrollTo = vi.fn();
+      list.scrollTo = scrollTo;
+      fireEvent.change(screen.getByPlaceholderText('Search...'), {
+        target: { value: 'Label 1' }
+      });
+      await flushMicrotasks();
+      expect(scrollTo).toHaveBeenCalledWith(
+        expect.objectContaining({ top: 0 })
+      );
+    });
+
+    it('shows Select.Empty when no item matches', async () => {
+      render(<VirtualizedSelect />);
+      await open();
+      expect(screen.queryByText('No results')).not.toBeInTheDocument();
+      fireEvent.change(screen.getByPlaceholderText('Search...'), {
+        target: { value: 'zzz' }
+      });
+      await flushMicrotasks();
+      expect(screen.queryAllByRole('option')).toHaveLength(0);
+      expect(screen.getByText('No results')).toBeInTheDocument();
+    });
+
+    const spyOnScroll = () => {
+      const original = Element.prototype.scrollTo;
+      const scrollTo = vi.fn();
+      Element.prototype.scrollTo = scrollTo;
+      return {
+        scrollTo,
+        restore: () => {
+          Element.prototype.scrollTo = original;
+        }
+      };
+    };
+    /* The component scrolls in a frame it requested before this one. */
+    const waitForFrame = async () => {
+      await flushMicrotasks();
+      await new Promise(r => requestAnimationFrame(r));
+    };
+
+    it('scrolls to the selected item when it opens by default', async () => {
+      const { scrollTo, restore } = spyOnScroll();
+      try {
+        render(
+          <Select
+            autocomplete
+            virtualized
+            items={ITEMS}
+            defaultOpen
+            defaultValue='v900'
+          >
+            <Select.Trigger>
+              <Select.Value placeholder={TRIGGER_TEXT} />
+            </Select.Trigger>
+            <Select.Content />
+          </Select>
+        );
+        await waitForFrame();
+        const tops = scrollTo.mock.calls.map(([options]) => options.top);
+        expect(Math.max(...tops)).toBeGreaterThan(0);
+      } finally {
+        restore();
+      }
+    });
+
+    it('finds the selected item in the filtered items', async () => {
+      const items = [
+        ...Array.from({ length: 800 }, (_, i) => `other-${i}`),
+        ...Array.from({ length: 100 }, (_, i) => `match-${i}`)
+      ];
+      const { scrollTo, restore } = spyOnScroll();
+      try {
+        render(
+          <Select
+            autocomplete
+            virtualized
+            items={items}
+            inputValue='match'
+            defaultValue='match-0'
+          >
+            <Select.Trigger>
+              <Select.Value placeholder={TRIGGER_TEXT} />
+            </Select.Trigger>
+            <Select.Content />
+          </Select>
+        );
+        await open();
+        await waitForFrame();
+        expect(scrollTo).toHaveBeenCalled();
+        const tops = scrollTo.mock.calls.map(([options]) => options.top);
+        expect(tops.every(top => top === 0)).toBe(true);
+      } finally {
+        restore();
+      }
+    });
+
+    it('scrolls to the selected item when a controlled value re-renders before the frame', async () => {
+      const { scrollTo, restore } = spyOnScroll();
+      try {
+        const Controlled = ({ value }: { value: string[] }) => (
+          <Select autocomplete virtualized multiple items={ITEMS} value={value}>
+            <Select.Trigger>
+              <Select.Value placeholder={TRIGGER_TEXT} />
+            </Select.Trigger>
+            <Select.Content />
+          </Select>
+        );
+        const { rerender } = render(<Controlled value={['v900']} />);
+        await open();
+        rerender(<Controlled value={['v900']} />);
+        await waitForFrame();
+        const tops = scrollTo.mock.calls.map(([options]) => options.top);
+        expect(Math.max(...tops)).toBeGreaterThan(0);
+      } finally {
+        restore();
+      }
+    });
+
+    it('lets a keyboard highlight win over a pending highlight scroll', async () => {
+      render(
+        <Select autocomplete virtualized multiple items={ITEMS}>
+          <Select.Trigger>
+            <Select.Value placeholder={TRIGGER_TEXT} />
+          </Select.Trigger>
+          <Select.Content />
+        </Select>
+      );
+      await open();
+      const list = screen.getByRole('listbox');
+      const scrollTo = vi.fn();
+      list.scrollTo = scrollTo;
+      const input = screen.getByPlaceholderText('Search...');
+      fireEvent.change(input, { target: { value: 'Label 73' } });
+      await flushMicrotasks();
+      const option = screen.getByRole('option', { name: 'Label 732' });
+      fireEvent.pointerDown(option);
+      fireEvent.click(option);
+      await flushMicrotasks();
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      const keyboardTop = scrollTo.mock.lastCall?.[0].top;
+      await new Promise(r => requestAnimationFrame(r));
+      expect(keyboardTop).toBeGreaterThan(0);
+      expect(scrollTo.mock.lastCall?.[0].top).toBe(keyboardTop);
+    });
+
+    it('scrolls to the item highlighted with the keyboard', async () => {
+      render(<VirtualizedSelect />);
+      await open();
+      const list = screen.getByRole('listbox');
+      const scrollTo = vi.fn();
+      list.scrollTo = scrollTo;
+      fireEvent.keyDown(screen.getByPlaceholderText('Search...'), {
+        key: 'ArrowDown'
+      });
+      await flushMicrotasks();
+      expect(scrollTo).toHaveBeenCalled();
+      expect(scrollTo.mock.lastCall?.[0].top).toBeGreaterThan(0);
+    });
+
+    it('keeps the items as given in manual mode', async () => {
+      render(
+        <Select
+          autocomplete
+          autocompleteMode='manual'
+          virtualized
+          inputValue='NYC'
+          items={[{ value: 'ny', label: 'New York' }]}
+        >
+          <Select.Trigger>
+            <Select.Value placeholder={TRIGGER_TEXT} />
+          </Select.Trigger>
+          <Select.Content />
+        </Select>
+      );
+      await open();
+      expect(screen.getByRole('option', { name: 'New York' })).toBeVisible();
+    });
+
+    it('renders the children when items is not set', async () => {
+      render(
+        // @ts-expect-error `virtualized` needs `items`
+        <Select autocomplete virtualized>
+          <Select.Trigger>
+            <Select.Value placeholder={TRIGGER_TEXT} />
+          </Select.Trigger>
+          <Select.Content>
+            <Select.Item value='apple'>Apple</Select.Item>
+          </Select.Content>
+        </Select>
+      );
+      await open();
+      expect(
+        document.querySelector('[data-slot="select-virtual-rows"]')
+      ).toBeNull();
+      expect(screen.getByRole('option', { name: 'Apple' })).toBeVisible();
+    });
+
+    it('gives each row its full label as a title', async () => {
+      render(<VirtualizedSelect />);
+      await open();
+      expect(screen.getAllByRole('option')[0]).toHaveAttribute(
+        'title',
+        'Label 0'
+      );
+    });
+
+    it('shows the label of a selected item that is not rendered', () => {
+      render(<VirtualizedSelect defaultValue='v900' />);
+      expect(screen.getByRole('combobox')).toHaveTextContent('Label 900');
+    });
+
+    it('gives each row its position in the full list', async () => {
+      render(<VirtualizedSelect />);
+      await open();
+      const options = screen.getAllByRole('option');
+      expect(options[0]).toHaveAttribute('aria-setsize', String(ITEMS.length));
+      expect(options[0]).toHaveAttribute('aria-posinset', '1');
+      expect(options[1]).toHaveAttribute('aria-posinset', '2');
+    });
+
+    it('scrolls to the picked item when a pick clears the search', async () => {
+      render(
+        <Select autocomplete virtualized multiple items={ITEMS}>
+          <Select.Trigger>
+            <Select.Value placeholder={TRIGGER_TEXT} />
+          </Select.Trigger>
+          <Select.Content />
+        </Select>
+      );
+      await open();
+      const list = screen.getByRole('listbox');
+      const scrollTo = vi.fn();
+      list.scrollTo = scrollTo;
+      fireEvent.change(screen.getByPlaceholderText('Search...'), {
+        target: { value: 'Label 73' }
+      });
+      await flushMicrotasks();
+      scrollTo.mockClear();
+      const option = screen.getByRole('option', { name: 'Label 732' });
+      fireEvent.pointerDown(option);
+      fireEvent.click(option);
+      await flushMicrotasks();
+      await new Promise(r => requestAnimationFrame(r));
+      expect(screen.getByPlaceholderText('Search...')).toHaveValue('');
+      expect(scrollTo).toHaveBeenCalled();
+      const tops = scrollTo.mock.calls.map(([options]) => options.top);
+      expect(tops).not.toContain(0);
+    });
+
+    it('does not scroll when the pointer leaves a row after a pick', async () => {
+      render(
+        <Select autocomplete virtualized multiple items={ITEMS}>
+          <Select.Trigger>
+            <Select.Value placeholder={TRIGGER_TEXT} />
+          </Select.Trigger>
+          <Select.Content />
+        </Select>
+      );
+      await open();
+      const list = screen.getByRole('listbox');
+      const scrollTo = vi.fn();
+      list.scrollTo = scrollTo;
+      fireEvent.change(screen.getByPlaceholderText('Search...'), {
+        target: { value: 'Label 73' }
+      });
+      await flushMicrotasks();
+      const option = screen.getByRole('option', { name: 'Label 732' });
+      fireEvent.pointerDown(option);
+      fireEvent.click(option);
+      await vi.waitFor(() => expect(scrollTo).toHaveBeenCalled());
+      scrollTo.mockClear();
+      const row = screen.getAllByRole('option')[1];
+      fireEvent.mouseMove(row);
+      fireEvent.mouseLeave(row);
+      fireEvent.pointerLeave(row);
+      await waitForFrame();
+      expect(scrollTo).not.toHaveBeenCalled();
     });
   });
 });

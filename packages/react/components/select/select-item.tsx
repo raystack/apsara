@@ -19,6 +19,8 @@ export interface SelectItemProps extends SelectPrimitive.Item.Props {
   leadingIcon?: ReactNode;
   /** Icon after the item text. Shown only when `children` is a string. */
   trailingIcon?: ReactNode;
+  /** Index of the item in the list. Used only with `autocomplete`. It saves Base UI a DOM lookup. */
+  index?: number;
 }
 
 export function SelectItem({
@@ -28,6 +30,7 @@ export function SelectItem({
   leadingIcon,
   trailingIcon,
   disabled,
+  index,
   ...props
 }: SelectItemProps) {
   const value = String(providedValue);
@@ -39,7 +42,8 @@ export function SelectItem({
     value: selectValue,
     shouldFilter,
     hasItems,
-    multiple
+    multiple,
+    virtualized
   } = useSelectContext();
 
   const isSelected = multiple
@@ -82,12 +86,15 @@ export function SelectItem({
       children
     );
 
+  /* Virtualized rows mount and unmount on scroll. Registering them would
+     re-render the root on every scroll. */
   useLayoutEffect(() => {
+    if (virtualized) return;
     registerItem({ leadingIcon, children, value });
     return () => {
       unregisterItem(value);
     };
-  }, [value, children, registerItem, unregisterItem, leadingIcon]);
+  }, [value, children, registerItem, unregisterItem, leadingIcon, virtualized]);
 
   if (shouldFilter && !hasItems && !isMatched && !isSelected) {
     return null;
@@ -100,6 +107,7 @@ export function SelectItem({
   return (
     <ItemPrimitive
       value={value}
+      {...(autocomplete && { index })}
       className={cx(styles.menuitem, className, isHidden && styles.hidden)}
       data-hidden={isHidden || undefined}
       data-slot='select-item'

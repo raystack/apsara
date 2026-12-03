@@ -254,6 +254,7 @@ export {
   type FilterChipCalendarProps,
   type FilterChipOperations,
   type FilterChipProps,
+  type FilterChipSelectProps,
   type FilterChipValue
 } from './components/filter-chip';
 export { Flex, type FlexProps } from './components/flex';
@@ -369,6 +370,7 @@ export {
   type SelectGroupProps,
   type SelectItemProps,
   type SelectLabelProps,
+  type SelectOption,
   type SelectProps,
   type SelectSeparatorProps,
   type SelectTriggerProps,
