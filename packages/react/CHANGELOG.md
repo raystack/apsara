@@ -19,42 +19,6 @@ Apsara uses `@base-ui/react` 1.9.0 and `@base-ui/utils` 0.5.0.
 - A `Dialog`, `AlertDialog` or `Drawer` opened from code through a
   handle is not linked to a trigger that did not open it.
 
-### Build
-
-Vite 8 and TypeScript 7 build the package. The runtime exports are the
-same. An app that uses a bundler and does not select Apsara class names
-needs no change.
-
-#### Changes
-
-- CSS Module class names changed (BREAKING). A name such as
-  `tabs-module_root__U-19e` is now `_root_1l052_1`, and it changes when
-  the component's CSS changes. `style.css` is about 9% smaller (gzip).
-  Select parts with `data-slot`, for example
-  `[data-slot="select-content"]`, not with `[class*="select-module_content"]`.
-
-- `package.json` sets `"type": "module"`. The `import` condition resolves
-  to the `.js` ES modules and `.d.ts` types, and `require` resolves to the
-  `.cjs` modules and `.d.cts` types.
-- With `moduleResolution: node`, `@raystack/apsara/icons` and
-  `@raystack/apsara/hooks` resolve to their own types, not to the root
-  types.
-- `sideEffects` lists `*.css`, so a bundler keeps
-  `import '@raystack/apsara/style.css'`.
-- The package no longer ships declarations for tests and Figma files, or
-  declaration maps.
-- The types of compound components, for example `Tabs` and `Tabs.List`,
-  have no `displayName`. TypeScript 7 does not write it for functions that
-  are not exported. The components still set it at runtime.
-- `normalize.css` is the source file, not a minified copy.
-- `style.css` leaves out the `-moz-` and `-o-` prefixes that no supported
-  browser needs.
-- The `DataView` list header and group anchor show their edge when
-  content scrolls under them. The minifier
-  used to move `animation-timeline` before the `animation` shorthand,
-  which reset it. The animation now uses longhands, so a minifier in an
-  app's build cannot reorder it either.
-
 ### Icons — lucide replaces @radix-ui/react-icons (BREAKING)
 
 Apsara names every icon with a stable key that does not name a library —
