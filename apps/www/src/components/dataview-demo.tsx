@@ -63,6 +63,13 @@ const people: Person[] = [
     email: 'susan@example.com',
     team: 'Design',
     status: 'archived'
+  },
+  {
+    id: '6',
+    name: 'Émilie du Châtelet',
+    email: 'emilie@example.com',
+    team: 'Ops',
+    status: 'invited'
   }
 ];
 
