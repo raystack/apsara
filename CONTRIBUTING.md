@@ -122,7 +122,7 @@ Commit subjects and PR titles use `<type>: [<component>] <summary>`:
 - `test:` for adding tests
 - `chore:` for maintenance tasks
 
-`[<component>]` names the component or resource the change is about. Docs changes use `[docs]`, for example `fix: [docs] correct flex wrap values`. List two or three components as `[select, combobox]`. Leave it out for changes across most of the library.
+`[<component>]` names the component or resource the change is about. Docs changes use `[docs]`, for example `fix: [docs] correct flex wrap values`. List two or three components as `[select, combobox]`. Leave it out for changes across most of the library. The release notes group PRs by this name, so use the component's folder name, for example `[data-view]`.
 
 Write the summary in lowercase and in the imperative mood, and keep the subject under 70 characters. Do not use `!` (`feat!:`) or a parenthesized scope (`feat(grid):`). Describe breaking changes in the PR description.
 
@@ -149,7 +149,9 @@ git tag v1.2.3
 git push origin v1.2.3
 ```
 
-The workflow installs dependencies, builds the library, sets the package versions from the tag, publishes `@raystack/apsara` and `@raystack/tools-config` to npm, and creates a GitHub release with generated notes. It does not run the tests, so make sure `main` is green first.
+The workflow installs dependencies, builds the library, sets the package versions from the tag, publishes `@raystack/apsara` and `@raystack/tools-config` to npm, and creates a GitHub release. It does not run the tests, so make sure `main` is green first.
+
+`scripts/release-notes.js` writes the release notes. It groups the merged PRs by the `[<component>]` in their titles. PRs with no component are listed first, under "General changes". A stable release lists the PRs since the previous stable release, and a release candidate lists the PRs since the previous tag. To preview the notes, run `node scripts/release-notes.js v1.2.3` (it needs the GitHub CLI). For a tag that does not exist yet, the notes go up to `main`.
 
 ### Canary releases
 
