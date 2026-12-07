@@ -202,23 +202,6 @@ preview. Slots are unchanged. See the
   mouse moves over the popup. In a Menubar, keys typed on the trigger
   before that do not reach the input.
 
-### DataView.List: rows re-render only when they change (BREAKING)
-
-A `DataView.List` row re-renders when its row object, its selection, its
-position or a `DataView.List` prop changes. Selecting one row no longer
-re-renders every row. A re-render of the component around `DataView`
-does not re-render the rows when `columns` and `onRowClick` keep their
-identity.
-
-#### Breaking changes
-
-- A cell that reads other table state, such as `column.getIsSorted()`
-  or the number of selected rows, does not update when that state
-  changes. Render a component in the cell that reads the state from
-  `useDataView()`.
-- The cell of an unmanaged column gets the TanStack core table as
-  `table`, the same table that other cells get. It has no `state`.
-
 ### DataView: the root renders an element (BREAKING)
 
 `DataView` renders a `div` with `data-slot="data-view"` around its parts.
