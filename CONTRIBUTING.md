@@ -9,6 +9,7 @@ Thanks for contributing. This guide covers how to send a change and how releases
 
 - [Sending a pull request](#sending-a-pull-request)
   - [Title](#title)
+  - [Labels](#labels)
   - [Description](#description)
   - [Open-source-friendly names](#open-source-friendly-names)
   - [Before you open it](#before-you-open-it)
@@ -69,6 +70,18 @@ A maintainer reviews the PR, then merges it, asks for changes, or closes it with
 
 Use the [commit convention](#commit-convention): `<type>: [<component>] <summary>`, for example `feat: [flex] add inline prop for inline-flex`. The title describes the whole change, not the last commit.
 
+### Labels
+
+Each PR needs a scope label. The release notes group PRs by it, and the PR Labels check fails without one.
+
+- `scope: <component>` for a change to a component. Use the folder name from `packages/react/components`, for example `scope: data-view`. Add one label for each component the PR changes.
+- `scope: docs` for a change to the docs site.
+- `scope: all` for other changes, for example a change across most of the library, the build, or the dependencies.
+
+Also add `BREAKING CHANGE` when the PR has a breaking change. The release notes mark the PR as a breaking change.
+
+Only people with triage or write access can add labels. If you cannot, a maintainer adds them during review.
+
 ### Description
 
 - Write a `## Summary` with up to 5 bullets. Each bullet says what changed and why.
@@ -107,7 +120,7 @@ Do not worry if you miss a step. CI and the maintainers will help.
 
 ### CI checks
 
-- PR Title: checks that the title follows the [commit convention](#commit-convention). It runs again when you edit the title.
+- PR Labels: checks that the PR has a [scope label](#labels). It runs again when the labels change.
 - Tests: on Node 22 and 24, runs lint, the type check, and the Vitest suite, builds the library, and checks the package exports and types with publint and arethetypeswrong. To reproduce it, run `pnpm lint`, `pnpm test:apsara`, and `pnpm build:apsara`, then `pnpm typecheck` and `pnpm check:package` in `packages/react`.
 - Canary Release: publishes a preview build to [pkg.pr.new](https://pkg.pr.new) and comments the install command on the PR. See [Canary releases](#canary-releases).
 - Vercel: deploys a preview of the docs site with your changes.
@@ -122,7 +135,7 @@ Commit subjects and PR titles use `<type>: [<component>] <summary>`:
 - `test:` for adding tests
 - `chore:` for maintenance tasks
 
-`[<component>]` names the component or resource the change is about. Docs changes use `[docs]`, for example `fix: [docs] correct flex wrap values`. List two or three components as `[select, combobox]`. Leave it out for changes across most of the library. The release notes group PRs by this name, so use the component's folder name, for example `[data-view]`.
+`[<component>]` names the component or resource the change is about. Docs changes use `[docs]`, for example `fix: [docs] correct flex wrap values`. List two or three components as `[select, combobox]`. Leave it out for changes across most of the library. Use the component's folder name, for example `[data-view]`.
 
 Write the summary in lowercase and in the imperative mood, and keep the subject under 70 characters. Do not use `!` (`feat!:`) or a parenthesized scope (`feat(grid):`). Describe breaking changes in the PR description.
 
@@ -151,7 +164,7 @@ git push origin v1.2.3
 
 The workflow installs dependencies, builds the library, sets the package versions from the tag, publishes `@raystack/apsara` and `@raystack/tools-config` to npm, and creates a GitHub release. It does not run the tests, so make sure `main` is green first.
 
-`scripts/release-notes.js` writes the release notes. It groups the merged PRs by the `[<component>]` in their titles. PRs with no component are listed first, under "General changes". A stable release lists the PRs since the previous stable release, and a release candidate lists the PRs since the previous tag. To preview the notes, run `node scripts/release-notes.js v1.2.3` (it needs the GitHub CLI). For a tag that does not exist yet, the notes go up to `main`.
+`scripts/release-notes.js` writes the release notes. It groups the merged PRs by their [scope labels](#labels): "General changes" (`scope: all`) first, then one section for each component, then "Docs". A PR with no scope label uses the `[<component>]` in its title, or goes under "General changes". A stable release lists the PRs since the previous stable release, and a release candidate lists the PRs since the previous tag. To preview the notes, run `node scripts/release-notes.js v1.2.3` (it needs the GitHub CLI). For a tag that does not exist yet, the notes go up to `main`.
 
 ### Canary releases
 

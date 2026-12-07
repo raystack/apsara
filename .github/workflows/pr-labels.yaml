@@ -1,0 +1,24 @@
+name: PR Labels
+
+# The release notes group PRs by their scope labels.
+# See https://github.com/raystack/apsara/blob/main/CONTRIBUTING.md#labels
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions: {}
+
+jobs:
+  check:
+    name: Check PR labels
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Check for a scope label
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          if ! grep -qE '"scope: [^"]+"' <<< "$LABELS"; then
+            echo "::error::Add a scope label: 'scope: <component>', 'scope: docs', or 'scope: all'. See CONTRIBUTING.md#labels."
+            exit 1
+          fi
