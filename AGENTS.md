@@ -66,7 +66,8 @@ Skills are in `.agents/skills/`. `.claude/skills` is a symlink to that folder, s
 
 Read [Commit convention](./CONTRIBUTING.md#commit-convention) and [Sending a pull request](./CONTRIBUTING.md#sending-a-pull-request) in CONTRIBUTING.md before you commit or open a PR. In short:
 
-- Commit subjects and PR titles use `<type>: [<component>] <summary>`, for example `feat: [grid] introduce css modules`. `<type>` is `feat`, `fix`, `refactor`, `test`, or `chore`. No `!` and no `(scope)`. CI fails PRs whose title does not match.
+- Commit subjects and PR titles use `<type>: [<component>] <summary>`, for example `feat: [grid] introduce css modules`. `<type>` is `feat`, `fix`, `refactor`, `test`, or `chore`. No `!` and no `(scope)`.
+- Each PR needs a scope label: `scope: <component>` with the folder name, `scope: docs`, or `scope: all`. Add `BREAKING CHANGE` for a breaking change. CI fails a PR with no scope label.
 - Branches are `<type>/<name>`, for example `feat/flex-inline`.
 - The PR body follows `.github/PULL_REQUEST_TEMPLATE.md`: a `## Summary` of up to 5 bullets, `Closes #<issue>`, and the ticked checkbox.
 - This is a public repo. Do not put internal tracker IDs, tracker links, or internal names in branches, commits, or PRs.
