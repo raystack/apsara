@@ -91,16 +91,19 @@ const heading = scope => {
   );
 };
 
+const isBreaking = number => labels.get(number).includes('breaking change');
+
 const sections = new Map();
-for (const { title, author, number } of prs) {
+// Each section lists its breaking changes first. Both groups keep the merge order.
+for (const { title, author, number } of prs.toSorted(
+  (a, b) => isBreaking(b.number) - isBreaking(a.number)
+)) {
   const prLabels = labels.get(number);
   const [, summary] = title.match(TITLE);
   const scopes = prLabels
     .filter(label => label.startsWith('scope:'))
     .map(label => label.slice('scope:'.length).trim());
-  const breaking = prLabels.includes('breaking change')
-    ? '🚨 Breaking change: '
-    : '';
+  const breaking = isBreaking(number) ? '🚨 Breaking change: ' : '';
   const line = `- ${breaking}${capitalize(summary)} (#${number}) by @${author}`;
   for (const section of new Set(
     scopes.length ? scopes.map(heading) : [GENERAL]
