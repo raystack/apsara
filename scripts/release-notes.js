@@ -102,7 +102,9 @@ for (const { title, author, number } of prs) {
   const scopes = prLabels
     .filter(label => label.startsWith('scope:'))
     .map(label => label.slice('scope:'.length).trim());
-  const breaking = prLabels.includes('breaking change') ? '[⚠️ BREAKING] ' : '';
+  const breaking = prLabels.includes('breaking change')
+    ? '🚨 Breaking change: '
+    : '';
   const line = `- ${breaking}${capitalize(summary)} (#${number}) by @${author}`;
   for (const section of new Set(
     scopes.length ? scopes.map(heading) : [GENERAL]
