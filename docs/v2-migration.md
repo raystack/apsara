@@ -5,10 +5,6 @@ How to migrate from Apsara v1 to v2.
 > For AI agents and LLMs, use the markdown version of this page at
 > [/docs/upgrading.mdx](https://apsara.raystack.io/docs/upgrading.mdx).
 
-This guide covers the breaking changes between v1.0 and v2.0, including the
-changes that shipped in the 1.x releases. Most renames show up as type errors,
-so run `tsc --noEmit` after each step.
-
 ## Manual Steps
 
 > The minimum React version is 19 and the minimum Node.js version is 22.
