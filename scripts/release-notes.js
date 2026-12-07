@@ -6,7 +6,7 @@ const path = require('node:path');
 const semver = require('semver');
 
 const PR_LINE = /^\* (.+) by @(\S+) in \S+\/pull\/(\d+)$/;
-const TITLE = /^(?:(?:feat|fix|refactor|test|chore): )?(?:\[([^\]]+)\] )?(.+)$/;
+const TITLE = /^(?:(?:feat|fix|refactor|test|chore): )?(?:\[[^\]]+\] )?(.+)$/;
 const GENERAL = 'General changes';
 const DOCS = 'Docs';
 
@@ -77,16 +77,13 @@ if (prs.length) {
   }
 }
 
-const lib = path.join(__dirname, '../packages/react');
 // Export names give the casing a scope cannot, for example OTPField.
 const exportNames = new Map(
   fs
-    .readFileSync(path.join(lib, 'index.tsx'), 'utf8')
+    .readFileSync(path.join(__dirname, '../packages/react/index.tsx'), 'utf8')
     .match(/\b[A-Z]\w*/g)
     .map(name => [name.toLowerCase(), name])
 );
-const isTitleScope = scope =>
-  scope === 'docs' || fs.existsSync(path.join(lib, 'components', scope));
 
 const capitalize = text => text.charAt(0).toUpperCase() + text.slice(1);
 const heading = scope => {
@@ -101,14 +98,10 @@ const heading = scope => {
 const sections = new Map();
 for (const { title, author, number } of prs) {
   const prLabels = labels.get(number);
-  const [, titleScopes, summary] = title.match(TITLE);
-  let scopes = prLabels
+  const [, summary] = title.match(TITLE);
+  const scopes = prLabels
     .filter(label => label.startsWith('scope:'))
     .map(label => label.slice('scope:'.length).trim());
-  // PRs merged before the scope labels name their component in the title.
-  if (scopes.length === 0) {
-    scopes = (titleScopes?.split(', ') ?? []).filter(isTitleScope);
-  }
   const breaking = prLabels.includes('breaking change') ? '[⚠️ BREAKING] ' : '';
   const line = `- ${breaking}${capitalize(summary)} (#${number}) by @${author}`;
   for (const section of new Set(
