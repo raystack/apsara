@@ -110,8 +110,8 @@ for (const { title, author, number } of prs) {
   }
 }
 
-// General changes first, then components, then docs.
-const rank = section => (section === GENERAL ? 0 : section === DOCS ? 2 : 1);
+// General changes first, then docs, then components.
+const rank = section => (section === GENERAL ? 0 : section === DOCS ? 1 : 2);
 const body = [...sections.keys()]
   .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
   .map(section => `### ${section}\n\n${sections.get(section).join('\n')}`)

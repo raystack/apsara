@@ -164,7 +164,7 @@ git push origin v1.2.3
 
 The workflow installs dependencies, builds the library, sets the package versions from the tag, publishes `@raystack/apsara` and `@raystack/tools-config` to npm, and creates a GitHub release. It does not run the tests, so make sure `main` is green first.
 
-`scripts/release-notes.js` writes the release notes. It groups the merged PRs by their [scope labels](#labels): "General changes" (`scope: all`) first, then one section for each component, then "Docs". A PR with no scope label uses the `[<component>]` in its title, or goes under "General changes". A stable release lists the PRs since the previous stable release, and a release candidate lists the PRs since the previous tag. To preview the notes, run `node scripts/release-notes.js v1.2.3` (it needs the GitHub CLI). For a tag that does not exist yet, the notes go up to `main`.
+`scripts/release-notes.js` writes the release notes. It groups the merged PRs by their [scope labels](#labels): "General changes" (`scope: all`) first, then "Docs", then one section for each component. A PR with no scope label goes under "General changes". A stable release lists the PRs since the previous stable release, and a release candidate lists the PRs since the previous tag. To preview the notes, run `node scripts/release-notes.js v1.2.3` (it needs the GitHub CLI). For a tag that does not exist yet, the notes go up to `main`.
 
 ### Canary releases
 
