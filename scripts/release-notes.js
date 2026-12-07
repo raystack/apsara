@@ -109,9 +109,7 @@ for (const { title, author, number } of prs) {
   if (scopes.length === 0) {
     scopes = (titleScopes?.split(', ') ?? []).filter(isTitleScope);
   }
-  const breaking = prLabels.includes('breaking change')
-    ? '**Breaking change:** '
-    : '';
+  const breaking = prLabels.includes('breaking change') ? '[⚠️ BREAKING] ' : '';
   const line = `- ${breaking}${capitalize(summary)} (#${number}) by @${author}`;
   for (const section of new Set(
     scopes.length ? scopes.map(heading) : [GENERAL]
