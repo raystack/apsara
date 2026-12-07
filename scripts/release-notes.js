@@ -47,12 +47,8 @@ const generated = gh(
   '.body'
 );
 
-const tailStart = generated.search(
-  /^(## New Contributors|\*\*Full Changelog)/m
-);
-const prLines = tailStart === -1 ? generated : generated.slice(0, tailStart);
-const tail = tailStart === -1 ? '' : generated.slice(tailStart);
-const prs = prLines
+const fullChangelog = generated.match(/^\*\*Full Changelog\*\*.*$/m)?.[0];
+const prs = generated
   .split('\n')
   .map(line => line.match(PR_LINE))
   .filter(Boolean)
@@ -121,8 +117,4 @@ const body = [...sections.keys()]
   .map(section => `### ${section}\n\n${sections.get(section).join('\n')}`)
   .join('\n\n');
 
-process.stdout.write(
-  [sections.size ? `## What's Changed\n\n${body}` : '', tail.trim()]
-    .filter(Boolean)
-    .join('\n\n') + '\n'
-);
+process.stdout.write(`${[body, fullChangelog].filter(Boolean).join('\n\n')}\n`);
