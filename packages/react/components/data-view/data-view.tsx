@@ -48,7 +48,8 @@ import {
   hasQueryChanged,
   isGroupRowData,
   isSameQuery,
-  queryToTableState,
+  toColumnFiltersState,
+  toSortingState,
   transformToDataViewQuery
 } from './utils';
 
@@ -195,9 +196,15 @@ function DataViewRoot<TData extends RowData>({
     }
   }
 
-  const reactTableState = useMemo(
-    () => queryToTableState(tableQuery),
-    [tableQuery]
+  // One memo per slice: the row models compare slices by identity, and a new
+  // filter array rebuilds every row object, which re-renders every List row.
+  const sorting = useMemo(
+    () => toSortingState(tableQuery.sort),
+    [tableQuery.sort]
+  );
+  const columnFilters = useMemo(
+    () => toColumnFiltersState(tableQuery.filters),
+    [tableQuery.filters]
   );
 
   const onDisplaySettingsReset = useCallback(() => {
@@ -266,7 +273,9 @@ function DataViewRoot<TData extends RowData>({
       initialState: { columnVisibility: initialColumnVisibility },
       filterFromLeafRows: true,
       state: {
-        ...reactTableState,
+        sorting,
+        columnFilters,
+        globalFilter: tableQuery.search,
         columnVisibility,
         rowSelection,
         expanded:
@@ -281,7 +290,9 @@ function DataViewRoot<TData extends RowData>({
       handleColumnVisibilityChange,
       handleRowSelectionChange,
       initialColumnVisibility,
-      reactTableState,
+      sorting,
+      columnFilters,
+      tableQuery.search,
       columnVisibility,
       rowSelection,
       group_by

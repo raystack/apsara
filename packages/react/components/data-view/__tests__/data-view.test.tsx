@@ -1244,6 +1244,82 @@ describe('DataView', () => {
     });
   });
 
+  describe('Row rendering', () => {
+    const renderCounted = (defaultQuery?: DataViewQuery) => {
+      const renders: Record<string, number> = {};
+      let ctx: ReturnType<typeof useDataViewForTest<TestData>> | undefined;
+      function Capture() {
+        ctx = useDataViewForTest<TestData>();
+        return null;
+      }
+      const columns: DataViewListColumn<TestData>[] = [
+        {
+          accessorKey: 'select',
+          cell: ({ row }) => (
+            <input
+              type='checkbox'
+              aria-label={row.original.name}
+              checked={row.getIsSelected()}
+              onChange={event => row.toggleSelected(event.target.checked)}
+            />
+          )
+        },
+        {
+          accessorKey: 'name',
+          cell: ({ row }) => {
+            renders[row.id] = (renders[row.id] ?? 0) + 1;
+            return `${row.getDisplayIndex() + 1} ${row.original.name}`;
+          }
+        }
+      ];
+      const { container } = render(
+        <DataView
+          data={mockData}
+          fields={mockFields}
+          defaultSort={defaultSort}
+          defaultQuery={defaultQuery}
+          getRowId={row => String(row.id)}
+        >
+          <DataView.List columns={columns} />
+          <Capture />
+        </DataView>
+      );
+      const rowNames = () =>
+        getAllSlots(container, 'data-view-list-row').map(
+          row => row.textContent
+        );
+      return { renders, rowNames, getCtx: () => ctx };
+    };
+
+    it('re-renders only the row whose selection changes', async () => {
+      const user = userEvent.setup();
+      const { renders } = renderCounted();
+      await user.click(screen.getByRole('checkbox', { name: 'Jane Smith' }));
+      expect(
+        screen.getByRole('checkbox', { name: 'Jane Smith' })
+      ).toBeChecked();
+      expect(renders).toEqual({ '1': 1, '2': 2, '3': 1 });
+    });
+
+    it('re-renders only the rows that move when the sort changes during a search', () => {
+      const { renders, rowNames, getCtx } = renderCounted({
+        search: 'example'
+      });
+      act(() =>
+        getCtx()?.updateTableQuery(query => ({
+          ...query,
+          sort: [{ name: 'name', order: 'desc' }]
+        }))
+      );
+      expect(rowNames()).toEqual([
+        '1 John Doe',
+        '2 Jane Smith',
+        '3 Bob Johnson'
+      ]);
+      expect(renders).toEqual({ '1': 2, '2': 1, '3': 2 });
+    });
+  });
+
   describe('Wire-format translation', () => {
     it('calls onQueryChange in client mode on change, not on mount', async () => {
       const onQueryChange = vi.fn();

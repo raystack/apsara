@@ -11,6 +11,7 @@ import { cx } from 'class-variance-authority';
 import {
   CSSProperties,
   KeyboardEvent,
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -44,6 +45,145 @@ function formatGridWidth(width: string | number | undefined) {
 const GROUP_HEADER_HEIGHT = 34;
 const DEFAULT_TABLE_ROW_HEIGHT = 40;
 const DEFAULT_LIST_ROW_HEIGHT = 56;
+
+interface DataViewListRowProps<TData extends RowData, TValue> {
+  row: DataViewRow<TData>;
+  /**
+   * The row does not read this prop. A change re-renders the row, so cells
+   * that call `row.getIsSelected()` update.
+   */
+  selected: boolean;
+  /**
+   * The row's position in the List. A change re-renders the row, so cells
+   * that call `row.getDisplayIndex()` update after a sort. Virtualized rows
+   * also put it in `data-index` for measuring.
+   */
+  index: number;
+  accessors: string[];
+  columnMap: Map<string, DataViewListColumn<TData, TValue>>;
+  ariaRole: 'table' | 'list';
+  dividers: boolean;
+  onRowClick?: (row: TData) => void;
+  className?: string;
+  cellClassName?: string;
+  /** Virtualized rows only: the offset from the top of the body. */
+  start?: number;
+  measure?: (el: HTMLElement | null) => void;
+  gridTemplateColumns?: string;
+}
+
+/**
+ * One data row. It is memoized, so it skips the List's re-renders until its
+ * row object, its selection, its position or the List's columns change.
+ * Every prop but `row`, `accessors`, `columnMap`, `onRowClick` and `measure`
+ * is primitive.
+ */
+function DataViewListRowInner<TData extends RowData, TValue>({
+  row,
+  index,
+  accessors,
+  columnMap,
+  ariaRole,
+  dividers,
+  onRowClick,
+  className,
+  cellClassName,
+  start,
+  measure,
+  gridTemplateColumns
+}: DataViewListRowProps<TData, TValue>) {
+  const isVirtual = start !== undefined;
+  const handleRowActivate = () => onRowClick?.(row.original);
+  const handleRowKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Only act on keys aimed at the row itself; ignore events bubbling up
+    // from interactive children (buttons, links) so they don't also
+    // trigger row activation.
+    if (event.target !== event.currentTarget) return;
+    // Enter and Space both activate, matching a native button.
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault(); // Space would otherwise scroll the page.
+      handleRowActivate();
+    }
+  };
+
+  return (
+    <div
+      // Keep the structural role (row/listitem) so cells stay associated with
+      // their row; a clickable row becomes keyboard-activatable via tabIndex +
+      // keydown. Swapping to role="button" would break that association.
+      role={ariaRole === 'table' ? 'row' : 'listitem'}
+      tabIndex={onRowClick ? 0 : undefined}
+      onKeyDown={onRowClick ? handleRowKeyDown : undefined}
+      ref={measure}
+      data-index={isVirtual ? index : undefined}
+      className={cx(
+        isVirtual ? styles.listRowVirtual : styles.listRow,
+        dividers && styles.listRowDivider,
+        onRowClick && styles.clickable,
+        className
+      )}
+      style={
+        isVirtual
+          ? { transform: `translateY(${start}px)`, gridTemplateColumns }
+          : undefined
+      }
+      onClick={handleRowActivate}
+      data-slot='data-view-list-row'
+    >
+      {accessors.map(accessor => {
+        const spec = columnMap.get(accessor);
+        const cell = row.getVisibleCells().find(c => c.column.id === accessor);
+        let content: React.ReactNode = null;
+        if (cell) {
+          content = spec?.cell
+            ? flexRender(
+                spec.cell,
+                // The table does not track per-column value types, so cells come back as `unknown`.
+                cell.getContext() as CellContext<
+                  DataViewFeatures,
+                  TData,
+                  TValue
+                >
+              )
+            : ((cell.getValue() as React.ReactNode) ?? null);
+        } else if (spec?.cell !== undefined) {
+          // Unmanaged column (e.g. selection): no TanStack cell, so render the
+          // spec's cell with a synthetic context covering the common reads.
+          content =
+            typeof spec.cell === 'function'
+              ? (
+                  spec.cell as (ctx: {
+                    row: DataViewRow<TData>;
+                    table: Table<DataViewFeatures, TData>;
+                  }) => React.ReactNode
+                )({ row, table: row.table })
+              : (spec.cell as React.ReactNode);
+        }
+        return (
+          <div
+            role={ariaRole === 'table' ? 'cell' : undefined}
+            key={cell?.id ?? accessor}
+            className={cx(
+              styles.listCell,
+              spec?.classNames?.cell,
+              cellClassName
+            )}
+            style={spec?.styles?.cell}
+            data-slot='data-view-list-cell'
+            data-column={accessor}
+          >
+            {content}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const DataViewListRow = memo(
+  DataViewListRowInner
+) as unknown as typeof DataViewListRowInner & { displayName?: string };
+DataViewListRow.displayName = 'DataView.ListRow';
 
 export function DataViewList<TData extends RowData, TValue = unknown>({
   name,
@@ -289,50 +429,6 @@ export function DataViewList<TData extends RowData, TValue = unknown>({
     );
   };
 
-  const renderRowCells = (row: DataViewRow<TData>) =>
-    renderedAccessors.map(accessor => {
-      const spec = columnMap.get(accessor);
-      const cell = row.getVisibleCells().find(c => c.column.id === accessor);
-      let content: React.ReactNode = null;
-      if (cell) {
-        content = spec?.cell
-          ? flexRender(
-              spec.cell,
-              // The table does not track per-column value types, so cells come back as `unknown`.
-              cell.getContext() as CellContext<DataViewFeatures, TData, TValue>
-            )
-          : ((cell.getValue() as React.ReactNode) ?? null);
-      } else if (spec?.cell !== undefined) {
-        // Unmanaged column (e.g. selection): no TanStack cell, so render the
-        // spec's cell with a synthetic context covering the common reads.
-        content =
-          typeof spec.cell === 'function'
-            ? (
-                spec.cell as (ctx: {
-                  row: DataViewRow<TData>;
-                  table: Table<DataViewFeatures, TData>;
-                }) => React.ReactNode
-              )({ row, table })
-            : (spec.cell as React.ReactNode);
-      }
-      return (
-        <div
-          role={ariaRole === 'table' ? 'cell' : undefined}
-          key={cell?.id ?? accessor}
-          className={cx(
-            styles.listCell,
-            spec?.classNames?.cell,
-            classNames.cell
-          )}
-          style={spec?.styles?.cell}
-          data-slot='data-view-list-cell'
-          data-column={accessor}
-        >
-          {content}
-        </div>
-      );
-    });
-
   type RowVisualProps = {
     style?: CSSProperties;
     key?: string;
@@ -383,49 +479,26 @@ export function DataViewList<TData extends RowData, TValue = unknown>({
 
   const renderDataRow = (
     row: DataViewRow<TData>,
-    props: RowVisualProps = {}
-  ) => {
-    const { style, key, measure, dataIndex, isVirtual } = props;
-    const composedStyle: CSSProperties = isVirtual
-      ? { ...style, gridTemplateColumns }
-      : (style ?? {});
-    const handleRowActivate = () => onRowClick?.(row.original);
-    const handleRowKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-      // Only act on keys aimed at the row itself; ignore events bubbling up
-      // from interactive children (buttons, links) so they don't also
-      // trigger row activation.
-      if (event.target !== event.currentTarget) return;
-      // Enter and Space both activate, matching a native button.
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault(); // Space would otherwise scroll the page.
-        handleRowActivate();
-      }
-    };
-    return (
-      <div
-        // Keep the structural role (row/listitem) so cells stay associated with
-        // their row; a clickable row becomes keyboard-activatable via tabIndex +
-        // keydown. Swapping to role="button" would break that association.
-        role={ariaRole === 'table' ? 'row' : 'listitem'}
-        tabIndex={onRowClick ? 0 : undefined}
-        onKeyDown={onRowClick ? handleRowKeyDown : undefined}
-        key={key ?? row.id}
-        ref={measure}
-        data-index={dataIndex}
-        className={cx(
-          isVirtual ? styles.listRowVirtual : styles.listRow,
-          dividers && styles.listRowDivider,
-          onRowClick && styles.clickable,
-          classNames.row
-        )}
-        style={composedStyle}
-        onClick={handleRowActivate}
-        data-slot='data-view-list-row'
-      >
-        {renderRowCells(row)}
-      </div>
-    );
-  };
+    index: number,
+    virtual?: { key: string; start: number }
+  ) => (
+    <DataViewListRow
+      key={virtual?.key ?? row.id}
+      row={row}
+      selected={row.getIsSelected()}
+      index={index}
+      accessors={renderedAccessors}
+      columnMap={columnMap}
+      ariaRole={ariaRole}
+      dividers={dividers}
+      onRowClick={onRowClick}
+      className={classNames.row}
+      cellClassName={classNames.cell}
+      start={virtual?.start}
+      measure={measureRef}
+      gridTemplateColumns={virtual ? gridTemplateColumns : undefined}
+    />
+  );
 
   const renderLoaderRows = () => {
     if (!isLoading) return null;
@@ -486,28 +559,20 @@ export function DataViewList<TData extends RowData, TValue = unknown>({
         const row = rows[item.index];
         if (!row) return null;
         const isGroupHeader = row.subRows && row.subRows.length > 0;
-        const positionStyle: CSSProperties = {
-          transform: `translateY(${item.start}px)`
-        };
+        const key = row.id + '-' + item.index;
         if (isGroupHeader) {
           if (hideGroupHeaders) return null;
           const hidden = stickyGroupIndex === item.index;
           return renderGroupHeader(row, {
-            style: positionStyle,
-            key: row.id + '-' + item.index,
+            style: { transform: `translateY(${item.start}px)` },
+            key,
             measure: measureRef,
             dataIndex: item.index,
             isVirtual: true,
             hidden
           });
         }
-        return renderDataRow(row, {
-          style: positionStyle,
-          key: row.id + '-' + item.index,
-          measure: measureRef,
-          dataIndex: item.index,
-          isVirtual: true
-        });
+        return renderDataRow(row, item.index, { key, start: item.start });
       })}
     </div>
   );
@@ -518,12 +583,12 @@ export function DataViewList<TData extends RowData, TValue = unknown>({
       className={styles.listBody}
       data-slot='data-view-list-body'
     >
-      {rows.map(row => {
+      {rows.map((row, index) => {
         const isGroupHeader = row.subRows && row.subRows.length > 0;
         if (isGroupHeader) {
           return hideGroupHeaders ? null : renderGroupHeader(row);
         }
-        return renderDataRow(row);
+        return renderDataRow(row, index);
       })}
     </div>
   );
