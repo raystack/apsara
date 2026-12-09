@@ -48,16 +48,7 @@ const DEFAULT_LIST_ROW_HEIGHT = 56;
 
 interface DataViewListRowProps<TData extends RowData, TValue> {
   row: DataViewRow<TData>;
-  /**
-   * The row does not read this prop. A change re-renders the row, so cells
-   * that call `row.getIsSelected()` update.
-   */
   selected: boolean;
-  /**
-   * The row's position in the List. A change re-renders the row, so cells
-   * that call `row.getDisplayIndex()` update after a sort. Virtualized rows
-   * also put it in `data-index` for measuring.
-   */
   index: number;
   accessors: string[];
   columnMap: Map<string, DataViewListColumn<TData, TValue>>;
@@ -66,18 +57,11 @@ interface DataViewListRowProps<TData extends RowData, TValue> {
   onRowClick?: (row: TData) => void;
   className?: string;
   cellClassName?: string;
-  /** Virtualized rows only: the offset from the top of the body. */
   start?: number;
   measure?: (el: HTMLElement | null) => void;
   gridTemplateColumns?: string;
 }
 
-/**
- * One data row. It is memoized, so it skips the List's re-renders until its
- * row data, its selection, its position or the List's columns change.
- * Every prop but `row`, `accessors`, `columnMap`, `onRowClick` and `measure`
- * is primitive.
- */
 function DataViewListRowInner<TData extends RowData, TValue>({
   row,
   index,
@@ -95,22 +79,15 @@ function DataViewListRowInner<TData extends RowData, TValue>({
   const isVirtual = start !== undefined;
   const handleRowActivate = () => onRowClick?.(row.original);
   const handleRowKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    // Only act on keys aimed at the row itself; ignore events bubbling up
-    // from interactive children (buttons, links) so they don't also
-    // trigger row activation.
     if (event.target !== event.currentTarget) return;
-    // Enter and Space both activate, matching a native button.
     if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault(); // Space would otherwise scroll the page.
+      event.preventDefault();
       handleRowActivate();
     }
   };
 
   return (
     <div
-      // Keep the structural role (row/listitem) so cells stay associated with
-      // their row; a clickable row becomes keyboard-activatable via tabIndex +
-      // keydown. Swapping to role="button" would break that association.
       role={ariaRole === 'table' ? 'row' : 'listitem'}
       tabIndex={onRowClick ? 0 : undefined}
       onKeyDown={onRowClick ? handleRowKeyDown : undefined}
@@ -138,7 +115,6 @@ function DataViewListRowInner<TData extends RowData, TValue>({
           content = spec?.cell
             ? flexRender(
                 spec.cell,
-                // The table does not track per-column value types, so cells come back as `unknown`.
                 cell.getContext() as CellContext<
                   DataViewFeatures,
                   TData,
@@ -147,8 +123,6 @@ function DataViewListRowInner<TData extends RowData, TValue>({
               )
             : ((cell.getValue() as React.ReactNode) ?? null);
         } else if (spec?.cell !== undefined) {
-          // Unmanaged column (e.g. selection): no TanStack cell, so render the
-          // spec's cell with a synthetic context covering the common reads.
           content =
             typeof spec.cell === 'function'
               ? (
@@ -194,11 +168,6 @@ function isSameRow<TData extends RowData>(
   );
 }
 
-/**
- * Compares `row` by its fields, not by object: new `data` and a filter on
- * grouped data build new row objects for unchanged rows. The event handlers
- * of a skipped row keep the old object, where `getDisplayIndex()` returns -1.
- */
 function areRowPropsEqual<TData extends RowData, TValue>(
   prev: DataViewListRowProps<TData, TValue>,
   next: DataViewListRowProps<TData, TValue>

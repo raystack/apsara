@@ -198,8 +198,6 @@ function DataViewRoot<TData extends RowData>({
     }
   }
 
-  // One memo per slice: the row models compare slices by identity, so a new
-  // filter array would run the filters on every row again.
   const sorting = useMemo(
     () => toSortingState(tableQuery.sort),
     [tableQuery.sort]
@@ -275,9 +273,6 @@ function DataViewRoot<TData extends RowData>({
       onColumnVisibilityChange: handleColumnVisibilityChange,
       onRowSelectionChange: handleRowSelectionChange,
       initialState: { columnVisibility: initialColumnVisibility },
-      // A group row matches when one of its data rows does, so grouped data
-      // filters from the leaves. That builds a new object for every row, so
-      // flat data filters from the root, which keeps the row objects.
       filterFromLeafRows: isGrouped,
       state: {
         sorting,
@@ -324,8 +319,6 @@ function DataViewRoot<TData extends RowData>({
 
   const hasData = rowCount > 0 || loading;
 
-  // List rows and Timeline cards are memoized against `onRowClick`, so an
-  // inline handler would re-render all of them on each render of the parent.
   const stableRowClick = useStableCallback(onRowClick);
   const handleRowClick = onRowClick ? stableRowClick : undefined;
 
