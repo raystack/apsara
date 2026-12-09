@@ -913,6 +913,10 @@ column that fills the height of its parent.
 - Wrap inline content that you place directly in `DataView`.
 - Move layout styles such as `gap` to `DataView` with `className` or `style`.
 - `DataView.Search width` → removed (it fills its parent)
+- `DataView.List` rows re-render only when their row data, selection or
+  position changes. Cells that read other table state, such as
+  `column.getIsSorted()`, don't update. Read that state in a component that
+  calls `useDataView()`.
 
 **TanStack Table 9:**
 
