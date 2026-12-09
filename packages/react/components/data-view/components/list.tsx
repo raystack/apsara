@@ -1,11 +1,6 @@
 'use client';
 
-import type {
-  CellContext,
-  Header,
-  RowData,
-  Table
-} from '@tanstack/react-table';
+import type { Header, RowData, Table } from '@tanstack/react-table';
 import { flexRender } from '@tanstack/react-table';
 import { cx } from 'class-variance-authority';
 import {
@@ -22,6 +17,7 @@ import { Skeleton } from '../../skeleton';
 import { useScaling } from '../../theme/use-scaling';
 import styles from '../data-view.module.css';
 import {
+  DataViewCellContext,
   DataViewListColumn,
   DataViewListProps,
   DataViewRow,
@@ -115,11 +111,7 @@ function DataViewListRowInner<TData extends RowData, TValue>({
           content = spec?.cell
             ? flexRender(
                 spec.cell,
-                cell.getContext() as CellContext<
-                  DataViewFeatures,
-                  TData,
-                  TValue
-                >
+                cell.getContext() as DataViewCellContext<TData, TValue>
               )
             : ((cell.getValue() as React.ReactNode) ?? null);
         } else if (spec?.cell !== undefined) {

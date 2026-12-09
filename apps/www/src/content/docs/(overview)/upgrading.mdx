@@ -952,8 +952,9 @@ column that fills the height of its parent.
 - `DataViewProps`, `DataViewListProps`, `DataViewTimelineProps`,
   `DataViewCustomProps` and `useDataView` require the row type to be an
   object. Add `T extends object` to your own generic wrappers.
-- Type `cell` and `header` with `DataViewRow` and `DataViewTable` instead of
-  the TanStack 8 types.
+- Type `cell` with `DataViewCellContext` and `header` with
+  `DataViewHeaderContext` instead of the TanStack 8 types. Their `table` has
+  no `state`.
 - Filter `value` and `defaultFilterValue` are typed `DataViewFilterValue`
   instead of `any`.
 
