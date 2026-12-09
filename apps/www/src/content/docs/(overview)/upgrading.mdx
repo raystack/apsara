@@ -1,435 +1,1063 @@
 ---
 title: Upgrading
-description: Breaking changes in each Apsara release, and the steps to move your app.
+description: How to migrate from Apsara v1 to v2.
 ---
 
-One section per release, newest first, with only the changes that need action
-from you. The full record of every release, features and fixes included, is
-on [GitHub releases](https://github.com/raystack/apsara/releases).
+<Callout color="neutral">
+  For AI agents and LLMs, use the markdown version of this page at
+  [/docs/upgrading.mdx](/docs/upgrading.mdx).
+</Callout>
 
-## Unreleased: DataView renders a root element
+## Manual Steps
 
-`DataView` renders a `div` with `data-slot="data-view"` around its parts. The
-root is a flex column that fills the height of its parent. The renderer takes
-the height that the toolbar leaves, so it no longer overflows a parent that has
-a fixed height.
+> The minimum React version is 19 and the minimum Node.js version is 22.
 
-### 1. Update selectors and tests that expect direct children
+### Update Packages
 
-The toolbar, the renderers and the state parts are children of the root, not of
-your element. Update CSS such as `.page > [data-slot="data-view-toolbar"]`, and
-tests that read `container.firstChild`. Query by `data-slot` instead.
+Update `@raystack/apsara` and install `lucide-react`, which is now a peer
+dependency.
 
-### 2. Check content placed directly in `DataView`
-
-Each child of the root is a flex item in a column. Inline children, such as
-buttons outside `DataView.Toolbar` or chips that `DataView.Custom` returns,
-stack and fill the width. Vertical margins between children do not collapse.
-Wrap such content in an element. To make `DataView.Custom` content scroll below
-the toolbar, give it `flex: 1` and `overflow: auto`.
-
-### 3. Move layout styles to the root
-
-Styles on your element that laid out the parts, such as `gap`, do not reach
-them now. Pass these styles to `DataView` with `className` or `style`. On the
-element around `DataView`, you can remove a flex column or `overflow: hidden`
-that kept the renderer inside it.
-
-## Unreleased: menu search uses Base UI filtering
-
-Search in `Menu`, `ContextMenu` and `Menubar` uses Base UI's menu filtering.
-Slots do not change. When the popup closes with search text,
-`onInputValueChange` gets `''` with the reason `popup-close`, not
-`input-clear`. When the search text is empty, the popup closes without a call to
-`onInputValueChange`. To run code on every close, use `onOpenChange`.
-
-### 1. Update tests that query roles
-
-In a searchable menu, items keep their menu roles: `menuitem`,
-`menuitemcheckbox` and `menuitemradio`. They used to be `option`. The trigger
-has `aria-haspopup="dialog"`, the popup is a `dialog`, and the input is a
-`searchbox`. Update queries such as `getAllByRole('option')` to
-`getAllByRole('menuitem')`.
-
-### 2. Check items that have a `value`
-
-An item matches by its rendered text, or by its `label` when set. Its `value`
-no longer matches. To match text that is not shown, pass it in `label`, which
-replaces the rendered text for matching. `value` on `Item`, `CheckboxItem`,
-`LinkItem` and `SubmenuTrigger` in `Menu` and `ContextMenu` has no effect and
-is deprecated. `RadioItem` still uses its `value` for selection.
-
-```tsx
-// Before: matches "share" and "link"
-<Menu.Item value="link">Share</Menu.Item>
-
-// After: matches "share" and "link"
-<Menu.Item label="Share link">Share</Menu.Item>
+```package-install
+@raystack/apsara@latest lucide-react
 ```
 
-### 3. Remove unused props from `Menu`
+Apsara no longer installs `@radix-ui/react-icons`, `dayjs` or
+`@tanstack/table-core`. If your app imports any of them, add them to your own
+dependencies.
 
-`MenuProps` no longer has `inputRef`, `contentRef` and `isInitialRender`. The
-menu never read them, so removing them does not change behavior.
+The `@raystack/apsara/v1` entry point has been removed. Import from
+`@raystack/apsara` instead.
 
-## Unreleased: controlled state uses `x`, `defaultX` and `onXChange`
+**Before**
 
-A prop that holds state is controlled from the first render. The component
-shows the prop and changes only when you pass a new value. Pass `defaultX` to
-set only the first value.
-
-### 1. Rename the props
-
-| Component | Before | After |
-|---|---|---|
-| `Select` | `searchValue`, `defaultSearchValue`, `onSearch(value)` | `inputValue`, `defaultInputValue`, `onInputValueChange(value, eventDetails)` |
-| `DatePicker` | `onSelect(date)` | `onValueChange(date, details)` |
-| `RangePicker` | `onSelect(range)` | `onValueChange(range, details)` |
-| `Tour` | `onStepChange(index, step)` | `onStepIndexChange(index, details)` |
-| `DataView` | `onTableQueryChange(query)` | `onQueryChange(query, details)` |
-
-Tour's step is `details.step`.
-
-```tsx
-// Before
-<Select autocomplete onSearch={setSearch} />
-<DatePicker onSelect={setDate} />
-<Tour steps={steps} onStepChange={(index, step) => track(step.id)} />
-<DataView query={query} onTableQueryChange={setQuery} />
-
-// After
-<Select autocomplete onInputValueChange={setSearch} />
-<DatePicker onValueChange={setDate} />
-<Tour steps={steps} onStepIndexChange={(index, details) => track(details.step.id)} />
-<DataView query={query} onQueryChange={setQuery} />
+```ts
+import { Button } from '@raystack/apsara/v1';
 ```
 
-### 2. Use `defaultQuery` and `defaultValue` for a first value
+**After**
 
-`DataView` `query` and `FilterChip` `value` used to be read on the first render
-only. They are now controlled. If you pass one only to set the first value,
-rename it.
-
-```tsx
-// Before
-<DataView query={{ group_by: ["team"] }} />
-<FilterChip label="Status" value="active" />
-
-// After
-<DataView defaultQuery={{ group_by: ["team"] }} />
-<FilterChip label="Status" defaultValue="active" />
+```ts
+import { Button } from '@raystack/apsara';
 ```
 
-A later change to `query.search` no longer updates the search on its own. Pass
-`query` with `onQueryChange` to own the query.
+> Apsara now uses `@base-ui/react` 1.9, `@tanstack/react-table` 9 and
+> `react-day-picker` 10. If your app installs one of them too, match the
+> version.
 
-### 3. Check these behavior changes
+### Update Theme
 
-- `DataView` calls `onQueryChange` in client mode too. Server mode still calls
-  it on mount, so the first page can load.
-- `DatePicker` with `value` shows only the `value` you pass. A clicked or typed
-  date shows after you pass it back. To start a controlled `DatePicker` empty,
-  pass `value={null}`. A `value` that is `undefined` on the first render makes
-  it uncontrolled.
-- `DatePicker` calls `onValueChange` on Enter, blur or an outside click only
-  when the typed date differs from the value. `onSelect` fired on every close.
-- `FilterChip` has `operation` and `defaultOperation`, and `onOperationChange`
-  gets a `details` object second. `DataView` passes each filter's `operator` to
-  its chip, so a `query` with `operator: "neq"` shows "is not".
+`ThemeProvider` has been replaced by `Theme`. Settings move into
+`defaultValue`, and the user's choice is stored only when you pass
+`persistKey`.
 
-## Unreleased: change callbacks get a details object
-
-The change callbacks below pass a second argument after the value. A
-component that wraps Base UI passes Base UI's `eventDetails`. A component that
-keeps its own state passes a `details` object with the same `reason` and
-`event` fields, plus any field of its own.
-
-### 1. Update the three callbacks whose second argument changes
-
-| `onValueChange` | Before | After |
-|---|---|---|
-| `TextArea` | `(value, event)` | `(value, eventDetails)` |
-| `ColorPicker` | `(value, mode)` | `(value, details)` |
-| `FilterChip` | `(value, operation)` | `(value, details)` |
-
-TextArea's `event` was the React `ChangeEvent`. `eventDetails.event` is the
-native event. ColorPicker's mode is `details.mode`, and FilterChip's operation
-is `details.operation`.
+**Before**
 
 ```tsx
-// Before
-<ColorPicker onValueChange={(value, mode) => save(value, mode)} />
-<FilterChip onValueChange={(value, operation) => apply(value, operation)} />
-<TextArea onValueChange={(value, event) => track(event.nativeEvent)} />
-
-// After
-<ColorPicker onValueChange={(value, details) => save(value, details.mode)} />
-<FilterChip onValueChange={(value, details) => apply(value, details.operation)} />
-<TextArea onValueChange={(value, eventDetails) => track(eventDetails.event)} />
+<ThemeProvider
+  defaultTheme="system"
+  storageKey="theme"
+  accentColor="orange"
+  grayColor="mauve"
+  onThemeChange={(theme, resolved) => track(resolved)}
+>
+  <App />
+</ThemeProvider>
 ```
 
-### 2. Check functions that take a second parameter
-
-These callbacks gain the second argument. Code that reads only the value keeps
-working. If you pass a function that takes a second parameter, check that it
-expects the details object.
-
-- Base UI `eventDetails`: Accordion `onValueChange`, Select `onValueChange`
-  and `onOpenChange`, Combobox `onValueChange` and `onInputValueChange`, Menu
-  and ContextMenu `onInputValueChange`, Sidebar.Group and Reasoning
-  `onOpenChange`.
-- `details`: Sidebar `onOpenChange`, CodeBlock `onCollapseChange`, ChatPanel
-  `onModeChange`, DataView `onViewChange`, and `onOpenChange` on
-  Editor.SlashMenu, Editor.Mentions and PromptInput.Mentions.
-
-## Unreleased: variant and enum values are renamed
-
-The values in this table are kebab-case, and a variant uses the same name as on other
-components. `Grid` takes `align` and `justify`, as `Flex` does.
-
-| Component | Before | After |
-|---|---|---|
-| `Input`, `TextArea`, `Search` `variant` | `default`, `borderless` | `outline`, `text` |
-| `FilterChip` `variant` | `default`, `text` | `outline`, `text` |
-| `Chip` `variant` | `outline`, `filled` | `outline`, `solid` |
-| `EmptyState` `variant` | `empty1`, `empty2` | `compact`, `page` |
-| `Grid` props | `alignItems`, `justifyContent` | `align`, `justify` |
-| `Grid` `justify` and `alignContent` values | `space-between`, `space-around`, `space-evenly` | `between`, `around`, `evenly` |
-| `CalendarPreview` scale | `halfYear` | `half-year` |
+**After**
 
 ```tsx
-// Before
-<Search variant="borderless" />
-<Chip variant="filled">Label</Chip>
-<EmptyState variant="empty2" icon={<Bell />} heading="No projects" />
-<Grid alignItems="center" justifyContent="space-between" />
-<CalendarPreview scales={['quarter', 'halfYear']} />
-
-// After
-<Search variant="text" />
-<Chip variant="solid">Label</Chip>
-<EmptyState variant="page" icon={<Bell />} heading="No projects" />
-<Grid align="center" justify="between" />
-<CalendarPreview scales={['quarter', 'half-year']} />
+<Theme
+  persistKey="theme"
+  defaultValue={{ appearance: "system", accentColor: "orange", grayColor: "mauve" }}
+  onValueChange={(value, changed) => {
+    if (changed.appearance) track(value.appearance);
+  }}
+>
+  <App />
+</Theme>
 ```
 
-The scale name changes in `scales`, `scale`, `defaultScale`, `onScaleChange`,
-the `scale` field of a value, and the `data-scale` attribute. `scales` drops a
-name it does not know, so `'halfYear'` hides the half-year view without an
-error. Convert stored values that hold `scale: 'halfYear'`, and update CSS that
-selects `[data-scale="halfYear"]`.
+**Prop Changes:**
 
-## Unreleased: icon props are `leadingIcon` and `trailingIcon`
+- `ThemeProvider` → `Theme`
+- `ThemeProviderProps` → `ThemeProps`
+- `defaultTheme` → `defaultValue.appearance`
+- `forcedTheme` → `value.appearance`
+- `accentColor`, `grayColor` → `defaultValue.accentColor`, `defaultValue.grayColor`
+- `storageKey` → `persistKey`
+- `onThemeChange(theme, resolved)` → `onValueChange(value, changed)`
+- `enableSystem` → `appearance: "system"`
+- `style="modern"` → removed (the default radius matches it)
+- `style="traditional"` → `defaultValue={{ radius: "large" }}`, with your own `--rs-font-title` and `--rs-font-body`
+- `enableColorScheme`, `themes`, `attribute`, `value` (name map) → removed
 
-An icon before or after the content is set with `leadingIcon` or
-`trailingIcon`, and each leading icon has a `<part>-leading-icon` slot.
+**useTheme Changes:**
 
-### 1. Rename the icon props
+- `theme` → `value.appearance`
+- `setTheme("dark")` → `setValue({ appearance: "dark" })`
+- `resolvedTheme` → `resolved.appearance`
+- `systemTheme` → `systemAppearance`
+- `accentColor` → `value.accentColor`
+- `grayColor` → `resolved.grayColor`
+- `useTheme({ storageKey })` → `useTheme().root`
+- `themes`, `forcedTheme`, `style`, `scopes` → removed
 
-| Component | Before | After |
-| --- | --- | --- |
-| `Badge` | `icon` | `leadingIcon` |
-| `Callout` | `icon` | `leadingIcon` |
-| `SidePanel.Header` | `icon` | `leadingIcon` |
-| `DataView` fields (`DataViewField`) | `icon` | `leadingIcon` |
-| `Editor.SlashMenu` items (`EditorSlashItem`) | `icon` | `leadingIcon` |
-| `Editor.Mentions` and `PromptInput.Mentions` items | `icon`, `trailing` | `leadingIcon`, `trailingIcon` |
+> `value.appearance` can be `"system"`. To read the appearance on screen, use
+> `useTheme().resolved.appearance`.
+
+**Behavior Changes:**
+
+- `Theme` renders a `div` with the class `rs-theme`, and puts the tokens,
+  `data-theme`, `data-accent-color` and `data-gray-color` on it. `<html>` no
+  longer gets these attributes, and `data-style` is gone.
+- The root `Theme` paints the background and sets `min-height: 100dvh`. Pass
+  `hasBackground={false}` to turn this off, or `render` to use your own
+  element.
+- A nested `Theme` always renders a `div`.
+- The default gray is now `auto`, which gives slate with the indigo accent.
+  Pass `defaultValue={{ grayColor: "gray" }}` to keep the v1 look.
+- The value that v1 stored is ignored, so each user starts from
+  `defaultValue` once.
+- `useTheme` throws outside a `Theme`.
+- `ThemeSwitcher` renders a button named "Switch to dark theme" or "Switch to
+  light theme". `size` sets the button size, and the icon stays 16px.
+- The `theme-scope` slot is now `theme`.
+- `<html>` no longer needs `suppressHydrationWarning`.
+
+### Update Styles
+
+Color and radius tokens now live on the `Theme` element instead of `:root`.
+
+- Move token overrides, and custom properties built from `--rs-*` values,
+  from `:root` to `.rs-theme`.
+- Replace `html[data-theme="dark"]` with `.rs-theme[data-theme="dark"]`. In
+  JavaScript, read `useTheme().resolved.appearance` instead of
+  `document.documentElement.dataset.theme`.
+- The `Theme` element sets `font-family` and `color`, so values set on `body`
+  don't reach the content inside it. Set `--rs-font-body` on `.rs-theme`
+  instead.
+- In a portal that you render yourself, spread `useThemeInjection()` on the
+  portalled element. Apsara's own popups already do this.
 
 ```tsx
-// Before
-<Badge icon={<StarIcon />}>New</Badge>
-<Callout icon={null}>Saved</Callout>
-const items = [{ id: 'ada', label: 'Ada', icon: <Avatar />, trailing: <Badge>Agent</Badge> }];
+const theme = useThemeInjection();
 
-// After
-<Badge leadingIcon={<StarIcon />}>New</Badge>
-<Callout leadingIcon={null}>Saved</Callout>
-const items = [{ id: 'ada', label: 'Ada', leadingIcon: <Avatar />, trailingIcon: <Badge>Agent</Badge> }];
+return createPortal(
+  <div {...theme} className={cx(theme?.className, styles.popup)}>
+    {children}
+  </div>,
+  document.body
+);
 ```
 
-### 2. Update `data-slot` selectors
+CSS Module class names now look like `_root_1l052_1` and change between
+builds. Select parts with `data-slot` instead.
 
-| Before | After |
-| --- | --- |
-| `announcement-bar-icon` | `announcement-bar-leading-icon` |
-| `badge-icon` | `badge-leading-icon` |
-| `callout-icon` | `callout-leading-icon` |
-| `chat-jump-button-icon` | `chat-jump-button-leading-icon` |
-| `combobox-item-icon` | `combobox-item-leading-icon` |
-| `select-item-icon` | `select-item-leading-icon` |
-| `select-value-icon` | `select-value-leading-icon` |
-| `tabs-tab-icon` | `tabs-tab-leading-icon` |
+**Before**
 
-## Unreleased: boolean props use one naming rule
+```css
+[class*="tabs-module_list"] {
+  gap: 4px;
+}
+```
 
-A boolean prop that removes a part which shows by default is `hide<Part>`. A
-prop that turns off a behavior which is on by default is `disable<Behavior>`.
-Each flipped prop defaults to `false`, so a component looks and behaves the
-same when you do not pass it. TypeScript reports each old name.
+**After**
 
-| Component | Before | After |
-|---|---|---|
-| `Dialog.Content`, `Drawer.Content` | `showCloseButton={false}` | `hideCloseButton` |
-| `Dialog.Content`, `AlertDialog.Content` | `showNestedAnimation={false}` | `disableNestedAnimation` |
-| `Editor` toolbar controls | `tooltip={false}` | `hideTooltip` |
-| `DatePicker`, `RangePicker` | `showCalendarIcon={false}` | `hideCalendarIcon` |
-| `CalendarPreview.Body` | `showIcon` | `showCalendarIcon` |
-| `DataView.List`, `DataView.Timeline` | `showGroupHeaders={false}` | `hideGroupHeaders` |
-| `DataView.Timeline` | `showGridlines={false}` | `hideGridlines` |
-| `DataView.Timeline` | `showCursorLine={false}` | `hideCursorLine` |
-| `Skeleton` | `enableAnimation={false}` | `disableAnimation` |
-| `DataView` | `isLoading` | `loading` |
-| `Calendar` | `loadingData` | `loading` |
-| `CopyButton` | `resetIcon={false}` | `resetTimeout={Infinity}` |
+```css
+[data-slot="tabs-list"] {
+  gap: 4px;
+}
+```
+
+`normalize.css` now ships from the package root. The
+`@raystack/apsara/normalize.css` import still works, but an `@import` of
+`dist/normalize.css` doesn't. It also resets headings, links, tables, images
+and `textarea` resize, and it now holds the `button` background reset that
+used to be in `style.css`.
+
+**Token Changes:**
+
+- `--rs-font-lora`, `--rs-font-josefin-sans` → removed (load the font and set `--rs-font-title` or `--rs-font-body`)
+- `--rs-scrollbar-size-default` → `--rs-scrollbar-thumb-rest`
+- `--rs-scrollbar-size-hover` → `--rs-scrollbar-size`
+- `--rs-line-height-mini` → 14px (was 16px)
+- `--rs-line-height-t1` → 28px (was 24px)
+- Letter spacing tokens use `em`, with new values.
+- The global `h1`, `h2` and `h3` rules use the `t4`, `t3` and `t2` line heights.
+- `@keyframes dissolve-hide` → removed
+
+## Removed Features
+
+### DataTable
+
+`DataTable` has been removed in favor of `DataView`. Use `DataView.List` with
+`variant="table"`.
+
+**Component Changes:**
+
+- `DataTable` → `DataView`
+- `DataTable.Toolbar`, `Search`, `Filters`, `DisplayControls` → `DataView.Toolbar`, `Search`, `Filters`, `DisplayControls`
+- `DataTable.Content` → `DataView.List variant="table"`
+- `DataTable.VirtualizedContent` → `DataView.List virtualized`
+- `useDataTable` → `useDataView`
+- `DataTableColumnDef` → `DataViewField` and `DataViewListColumn`
+- `DataTableQuery`, `DataTableSort` → `DataViewQuery`, `DataViewSort`
+
+**Prop Changes:**
+
+- `columns` → `fields` on `DataView`, and `columns` on `DataView.List`
+- `query` → `defaultQuery` (`query` is now controlled)
+- `isLoading` → `loading`
+- `onTableQueryChange(query)` → `onQueryChange(query, details)` (also fires in client mode)
+- `stickyGroupHeader` → moved to `DataView.List`
+- `emptyState`, `zeroState` → `<DataView.EmptyState>`, `<DataView.ZeroState>`
+- `rowHeight` → `estimatedRowHeight`
+- `groupHeaderHeight`, `overscan`, `loadMoreOffset` → removed
+- `defaultSort` is now required.
+
+**Column Changes:**
+
+A column definition is split into a field, which holds the data, filter and
+sort settings, and a list column, which renders it.
+
+- `accessorKey` → set on both
+- `header` (string) → `field.label`
+- `cell` → `column.cell`
+- `enableColumnFilter`, `enableSorting`, `enableHiding`, `enableGrouping` → `filterable`, `sortable`, `hideable`, `groupable` on the field
+- `icon` → `field.leadingIcon`
+- `filterProps.select` → `field.filterProps.select`
+- `classNames`, `styles` → `column.classNames`, `column.styles` (set `column.width`, which defaults to `1fr`)
+- `filterType`, `dataType`, `filterOptions`, `defaultFilterValue`, `defaultHidden`, `showGroupCount`, `groupCountMap`, `groupLabelsMap` → same names on the field
+
+**Before**
 
 ```tsx
-// Before
+const columns: DataTableColumnDef<User, unknown>[] = [
+  {
+    accessorKey: 'name',
+    header: 'Name',
+    enableSorting: true,
+    enableColumnFilter: true,
+    filterType: 'string',
+    cell: ({ row }) => row.original.name
+  }
+];
+
+<DataTable
+  data={users}
+  columns={columns}
+  mode="server"
+  isLoading={loading}
+  query={initial}
+  defaultSort={sort}
+  onTableQueryChange={fetchUsers}
+>
+  <DataTable.Toolbar />
+  <DataTable.Search />
+  <DataTable.Content emptyState={<EmptyState heading="No users" />} />
+</DataTable>
+```
+
+**After**
+
+```tsx
+const fields: DataViewField<User>[] = [
+  { accessorKey: 'name', label: 'Name', sortable: true, filterable: true, filterType: 'string' }
+];
+
+const columns: DataViewListColumn<User>[] = [
+  { accessorKey: 'name', cell: ({ row }) => row.original.name, width: '240px' }
+];
+
+<DataView
+  data={users}
+  fields={fields}
+  mode="server"
+  loading={loading}
+  defaultQuery={initial}
+  defaultSort={sort}
+  onQueryChange={query => fetchUsers(query)}
+>
+  <DataView.Toolbar />
+  <DataView.Search />
+  <DataView.List variant="table" columns={columns} />
+  <DataView.EmptyState>
+    <EmptyState heading="No users" />
+  </DataView.EmptyState>
+</DataView>
+```
+
+> `DataView` has no `filterProps.calendar`, no default "No Data" message, no
+> `data-state="selected"` on rows, and no TanStack column options such as
+> `accessorFn`, `sortingFn` or `size`. `DataView.List` renders `div` elements
+> with table roles instead of a `<table>`.
+
+See [DataView](#dataview) for the other changes.
+
+### DatePicker and RangePicker
+
+`DatePicker` and `RangePicker` have been removed in favor of the `Calendar`
+compound component, which handles single dates and ranges. `DateRange`,
+`DatePickerProps`, `DatePickerSlotProps` and `CalendarPropsExtended` have
+been removed too. Use `CalendarDateRange` and `CalendarProps` instead.
+
+**DatePicker Prop Changes:**
+
+- `onSelect(date)` → `onValueChange(date, details)` (receives `null` when cleared)
+- `value`, `defaultValue` → same names, typed `Date | null`
+- `dateFormat` → `formatValue(value, scale, timeZone)`
+- `slotProps.input`, `inputProps` → props on `Calendar.Input`
+- `slotProps.popover`, `popoverProps` → props on `Calendar.Content`
+- `slotProps.calendar`, `calendarProps` → `minDate`, `maxDate`, `isDateUnavailable`, `defaultMonth` and `yearRange` on `Calendar`, and grid props on `Calendar.Grid`
+- `showCalendarIcon={false}` → `<Calendar.Input trailingIcon={null} />`
+- `inputProps.disabled` → `disabled` on `Calendar`
+- `onErrorChange` → `onValidityChange` on `Calendar.Input` (receives `{ valid, reason, message }`)
+- `children` → children of `Calendar.Trigger` (read the value with `useCalendar()`)
+
+**Before**
+
+```tsx
+<DatePicker value={date} onSelect={setDate} showCalendarIcon={false} />
+```
+
+**After**
+
+```tsx
+const [date, setDate] = useState<Date | null>(null);
+const [open, setOpen] = useState(false);
+
+<Calendar
+  value={date}
+  onValueChange={next => {
+    setDate(next);
+    if (next) setOpen(false);
+  }}
+  open={open}
+  onOpenChange={setOpen}
+>
+  <Calendar.Trigger>
+    <Calendar.Input size="small" trailingIcon={null} />
+  </Calendar.Trigger>
+  <Calendar.Content side="top">
+    <Calendar.Days />
+  </Calendar.Content>
+</Calendar>
+```
+
+**RangePicker Prop Changes:**
+
+- `RangePicker` → `<Calendar selection="range">`
+- `value`, `defaultValue` → typed `CalendarDateRange | null` (`from` and `to` are both required)
+- `onSelect(range)` → `onValueChange(range, details)` (fires once both dates are set)
+- `slotProps.startInput`, `inputsProps.startDate` → `<Calendar.Input field="start">`
+- `slotProps.endInput`, `inputsProps.endDate` → `<Calendar.Input field="end">`
+- `pickerGroupClassName` → your own wrapper inside `Calendar.Trigger`
+- `footer` → `<Calendar.Footer>`
+
+**Before**
+
+```tsx
+<RangePicker value={range} onSelect={setRange} footer="Dates are inclusive" />
+```
+
+**After**
+
+```tsx
+const [range, setRange] = useState<CalendarDateRange | null>(null);
+const [open, setOpen] = useState(false);
+
+<Calendar
+  selection="range"
+  value={range}
+  onValueChange={next => {
+    setRange(next);
+    if (next) setOpen(false);
+  }}
+  open={open}
+  onOpenChange={setOpen}
+>
+  <Calendar.Trigger>
+    <Flex align="center" gap={3}>
+      <Calendar.Input field="start" size="small" />
+      <Calendar.Input field="end" size="small" />
+    </Flex>
+  </Calendar.Trigger>
+  <Calendar.Content side="top">
+    <Calendar.Days numberOfMonths={2} />
+    <Calendar.Footer>Dates are inclusive</Calendar.Footer>
+  </Calendar.Content>
+</Calendar>
+```
+
+**Behavior Changes:**
+
+- The popup stays open after a pick. Control `open` and close it in
+  `onValueChange`, as shown above.
+- The popup opens below the input. Pass `side="top"` to `Calendar.Content` to
+  keep the v1 position.
+- `Calendar.Input` defaults to `size="medium"`. v1 used `small`.
+- Clicking the selected day, or clearing the input, calls `onValueChange`
+  with `null`. Set `clearable={false}` to prevent this.
+- Use `null` for an empty controlled value. `undefined` on the first render
+  makes the calendar uncontrolled.
+- The range inputs accept typing.
+- Typed dates are read as `D/M/YYYY`, `D MMM YYYY` or `YYYY-MM-DD`.
+  `formatValue` only changes the label, so `MM/DD/YYYY` input is read with
+  the day and month swapped.
+- `minDate` and `maxDate` limit which days can be picked. They don't limit
+  month navigation.
+- The default error message is `'Invalid input'`, with the reasons
+  `unparseable`, `out-of-bounds`, `unavailable` and `out-of-order`.
+- Dates are formatted and compared in `timeZone`. v1 formatted them in the
+  browser time zone.
+- `Calendar` accepts `div` props, so a leftover `onSelect` still compiles, but
+  it never fires on a pick.
+
+### Command.Shortcut
+
+`Command.Shortcut` has been removed in favor of `Kbd`.
+
+**Before**
+
+```tsx
+<Command.Item trailingIcon={<Command.Shortcut>⌘ K</Command.Shortcut>}>
+  Search
+</Command.Item>
+```
+
+**After**
+
+```tsx
+<Command.Item
+  trailingIcon={
+    <Kbd.Group variant="ghost">
+      <Kbd>⌘</Kbd>
+      <Kbd>K</Kbd>
+    </Kbd.Group>
+  }
+>
+  Search
+</Command.Item>
+```
+
+The `command-shortcut` and `command-shortcut-key` slots are now `kbd` and
+`kbd-group`.
+
+### Icons
+
+Apsara draws its icons with lucide instead of `@radix-ui/react-icons`. These
+icons have been removed from `@raystack/apsara/icons`. Import the lucide icon
+instead:
+
+- `BellIcon` → `Bell`
+- `BellSlashIcon` → `BellOff`
+- `BuildingsFilledIcon`, `OrganizationIcon` → `Building2`
+- `CheckCircleFilledIcon` → `CircleCheck`
+- `CoinIcon`, `CoinColoredIcon` → `Coins`
+- `CrossCircleFilledIcon` → `CircleX`
+- `ResetIcon` → `RotateCcw`
+- `ShoppingBagFilledIcon` → `ShoppingBag`
+- `SidebarIcon` → `PanelLeftIcon` (from `@raystack/apsara/icons`)
+- `TriangleRightIcon` → `ChevronRightIcon` (from `@raystack/apsara/icons`)
+
+Wrap a lucide icon with `createIcon` to give it the same size and stroke as
+Apsara's icons:
+
+```tsx
+import { createIcon } from '@raystack/apsara/icons';
+import { Bell } from 'lucide-react';
+
+export const BellIcon = createIcon('BellIcon', Bell);
+```
+
+> Apsara icons render at 16px with `strokeWidth={1.5}`. Radix icons were
+> 15px. To change every icon, use
+> `<Theme icons={{ props: { width: 20, height: 20 } }}>`.
+
+**Icon Changes Inside Components:**
+
+- `Sidebar` collapse: `ViewVerticalIcon` → `PanelLeftIcon`
+- `Sidebar` group toggle and `Menu` submenu marker: solid triangle → chevron
+- `ChatPanel` expand and minimize: `SizeIcon`, `MinusIcon` → `ExpandIcon`, `ShrinkIcon`
+- `ChatPanel` bubble: `ChatBubbleIcon` or a solid sparkle → `CoPilotIcon` (lucide `Sparkles`)
+- `FilterIcon`: solid funnel → lucide `ListFilter`
+- `DataView` sort and display controls → `SortDescendingIcon`, `DisplayIcon`
+- `PromptInput` stop: solid square → stroked square
+- `Calendar.Input`: radix `CalendarIcon` → lucide `CalendarDays`
+- `Search` clear and `Toast` error: radix `CrossCircledIcon` → lucide `CircleX`
+
+To bring back the radix icons, add `@radix-ui/react-icons` to your
+dependencies and pass them to `Theme`. Keys that are not in the map keep the
+lucide icon.
+
+```tsx
+'use client';
+
+import {
+  ArrowDownIcon, ArrowUpIcon, CalendarIcon, CheckCircledIcon, CheckIcon,
+  ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CopyIcon, Cross1Icon,
+  CrossCircledIcon, DotsHorizontalIcon, ExclamationTriangleIcon, FileTextIcon,
+  InfoCircledIcon, MagnifyingGlassIcon, MinusIcon, MixerHorizontalIcon,
+  MoonIcon, PlusIcon, SizeIcon, StopIcon, SunIcon, TextAlignBottomIcon
+} from '@radix-ui/react-icons';
+import { Theme, type IconOverrides } from '@raystack/apsara';
+
+const radixIcons: IconOverrides = {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CalendarIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ClearIcon: CrossCircledIcon,
+  CopyIcon,
+  DisplayIcon: MixerHorizontalIcon,
+  EllipsisIcon: DotsHorizontalIcon,
+  ErrorIcon: CrossCircledIcon,
+  ExpandIcon: SizeIcon,
+  FileTextIcon,
+  InfoIcon: InfoCircledIcon,
+  MinusIcon,
+  MoonIcon,
+  PlusIcon,
+  SearchIcon: MagnifyingGlassIcon,
+  ShrinkIcon: MinusIcon,
+  SortDescendingIcon: TextAlignBottomIcon,
+  StopIcon,
+  SuccessIcon: CheckCircledIcon,
+  SunIcon,
+  WarningIcon: ExclamationTriangleIcon,
+  XIcon: Cross1Icon
+};
+
+export function Providers({ children }: { children: React.ReactNode }) {
+  return <Theme icons={{ components: radixIcons }}>{children}</Theme>;
+}
+```
+
+> Icon overrides are functions, and functions can't be passed from a Server
+> Component. Put `<Theme icons>` in a file marked `'use client'`.
+
+### Hooks
+
+`useIsomorphicLayoutEffect` has been removed from `@raystack/apsara/hooks`.
+Use `useLayoutEffect` from React instead.
+
+## Prop Changes
+
+### Boolean Props
+
+Boolean props that hide a part now start with `hide`, and props that turn off
+a behavior start with `disable`. Each one defaults to `false`.
+
+- `showCloseButton={false}` → `hideCloseButton` (`Dialog.Content`, `Drawer.Content`)
+- `showNestedAnimation={false}` → `disableNestedAnimation` (`Dialog.Content`, `AlertDialog.Content`)
+- `showGroupHeaders={false}` → `hideGroupHeaders` (`DataView.List`, `DataView.Timeline`)
+- `showGridlines={false}` → `hideGridlines` (`DataView.Timeline`)
+- `showCursorLine={false}` → `hideCursorLine` (`DataView.Timeline`)
+- `enableAnimation={false}` → `disableAnimation` (`Skeleton`)
+- `hideCollapsedItemTooltip` → `hideItemTooltips` (`Sidebar`, also hides tooltips on cut-off labels)
+- `isLoading` → `loading` (`DataView`)
+- `resetIcon={false}` → `resetTimeout={Infinity}` (`CopyButton`)
+
+**Before**
+
+```tsx
 <Dialog.Content showCloseButton={false} showNestedAnimation={false} />
-<DataView isLoading={fetching} />
+```
 
-// After
+**After**
+
+```tsx
 <Dialog.Content hideCloseButton disableNestedAnimation />
-<DataView loading={fetching} />
 ```
 
-`useDataView().isLoading` keeps its name.
+### Color Prop
 
-### A loading `Button` is disabled
+`color` now sets the intent of a component, and `variant` only sets its
+visual style.
 
-`Button` with `loading` ignores clicks and sets `aria-disabled="true"`, as
-`IconButton` does. The button stays focusable, and it keeps its loading style.
-If your code let a user click a loading button, for example to cancel, render
-a separate cancel button.
+- `Badge`: `variant` → `color`, and `warning` → `attention`
+- `Indicator`: `variant` → `color`, and `warning` → `attention`
+- `Callout`: `type` → `color`, `grey` → `neutral`, `alert` → `danger`, and `normal` → `primary`
+- `AnnouncementBar`: `variant` → `color`, `normal` → `neutral`, and `error` → `danger`
+- `Text`, `Link`, `Tour.Progress`: `variant` → `color`
+- `Spinner`: `color="default"` → `color="inherit"`
+- `DataView.Timeline` markers: `variant` → `color`, and `default` → `neutral`
 
-## Unreleased: Sidebar and Drawer use one `side`
-
-`Sidebar` names its edge with `side`, as other components do. `Drawer` takes
-`side` on the root only.
-
-### 1. Rename Sidebar `position` to `side`
-
-| Before | After |
-|---|---|
-| `<Sidebar position="right">` | `<Sidebar side="right">` |
-| `[data-position="right"]` on the sidebar element | `[data-side="right"]` |
-| `useSidebar().position` | `useSidebar().side` |
-
-The `position` prop and `useSidebar().position` still work, and are
-deprecated. The `data-position` attribute is gone, so update CSS that selects
-it.
-
-### 2. Remove `side` from `Drawer.Content`
-
-`Drawer.Content` reads `side` from `Drawer`. Delete `side` from
-`Drawer.Content`, and set it on `Drawer`.
+**Before**
 
 ```tsx
-// Before
-<Drawer side="left">
-  <Drawer.Content side="left">...</Drawer.Content>
-</Drawer>
-
-// After
-<Drawer side="left">
-  <Drawer.Content>...</Drawer.Content>
-</Drawer>
-```
-
-If only `Drawer.Content` had `side`, the drawer now slides in from the right,
-the default of `Drawer`.
-
-## Unreleased: `color` holds the intent
-
-`color` holds the meaning of a component, and `variant` holds only its visual
-style. Each intent has one name: `attention`, `danger` and `neutral`.
-
-| Component | Prop | Values |
-|---|---|---|
-| `Badge`, `Indicator` | `variant` becomes `color` | `warning` becomes `attention` |
-| `Chip` | `color` | `warning` becomes `attention` |
-| `Callout` | `type` becomes `color` | `grey` becomes `neutral`, `alert` becomes `danger`, `normal` becomes `primary` |
-| `Text`, `Link` | `variant` becomes `color` | No change |
-| `AnnouncementBar` | `variant` becomes `color` | `normal` becomes `neutral`, `error` becomes `danger` |
-| `DataView.Timeline` `markers` | `variant` becomes `color` | `default` becomes `neutral` |
-| `Spinner` | `color` | `default` becomes `inherit` |
-
-```tsx
-// Before
 <Badge variant="warning">Pending</Badge>
 <Callout type="alert" variant="outline">Payment failed</Callout>
 <Text variant="secondary">Updated 2 hours ago</Text>
+```
 
-// After
+**After**
+
+```tsx
 <Badge color="attention">Pending</Badge>
 <Callout color="danger" variant="outline">Payment failed</Callout>
 <Text color="secondary">Updated 2 hours ago</Text>
 ```
 
-`Callout` keeps `variant` (`solid` or `outline`). A `danger` callout has the
-`alert` role, as `alert` did. The timeline marker line sets `data-color` in
-place of `data-variant`. `Separator` `color` also takes `emphasis`, `accent`,
-`attention`, `danger` and `success`.
+> `Badge`, `Callout`, `Indicator`, `Link` and `Text` no longer pass the HTML
+> `color` attribute to the DOM. A wrapper that spreads HTML attributes into
+> them must omit `color`, for example
+> `Omit<HTMLAttributes<HTMLElement>, 'color'>`.
 
-`Badge`, `Callout`, `Indicator`, `Link` and `Text` no longer pass the HTML
-`color` attribute to the DOM. If a wrapper spreads HTML attributes into one of
-them, omit `color` from its props type, for example
-`Omit<HTMLAttributes<HTMLElement>, 'color'>`.
+### Icon Props
 
-## Unreleased: `align` takes `start` and `end`
+Icons before and after the content now use `leadingIcon` and
+`trailingIcon`.
 
-`Headline` and `Container` take `start` and `end` for `align` in place of
-`left` and `right`. Both values follow the text direction. `Headline` already
-aligned its text this way. In a right-to-left layout, `Container` with
-`align="start"` now sits on the right edge, where `align="left"` sat on the
-left. Left-to-right layouts look the same.
+- `icon` → `leadingIcon` (`Badge`, `Callout`, `SidePanel.Header`, `DataView` fields)
+- `icon`, `trailing` → `leadingIcon`, `trailingIcon` (`PromptInput.Mentions` items)
 
-| Component | Before | After |
-|---|---|---|
-| `Headline` `align` | `left`, `center`, `right` | `start`, `center`, `end` |
-| `Container` `align` | `left`, `center`, `right` | `start`, `center`, `end` |
+**Before**
 
 ```tsx
-// Before
-<Headline align="left">Title</Headline>
-<Container size="small" align="right">...</Container>
-
-// After
-<Headline align="start">Title</Headline>
-<Container size="small" align="end">...</Container>
+<Badge icon={<StarIcon />}>New</Badge>
+<Callout icon={null}>Saved</Callout>
 ```
 
-## Unreleased: `Chip.Remove` replaces the dismiss props
-
-### 1. Move `isDismissible` and `onDismiss` to `Chip.Remove`
-
-`Chip` has no `isDismissible` or `onDismiss`. Add `Chip.Remove` as the last
-child, and move the handler to its `onClick`.
+**After**
 
 ```tsx
-// Before
-<Chip isDismissible onDismiss={handleRemove}>Tag</Chip>
+<Badge leadingIcon={<StarIcon />}>New</Badge>
+<Callout leadingIcon={null}>Saved</Callout>
+```
 
-// After
+**Slot Changes:**
+
+- `announcement-bar-icon` → `announcement-bar-leading-icon`
+- `badge-icon` → `badge-leading-icon`
+- `callout-icon` → `callout-leading-icon`
+- `chat-jump-button-icon` → `chat-jump-button-leading-icon`
+- `combobox-item-icon` → `combobox-item-leading-icon`
+- `select-item-icon` → `select-item-leading-icon`
+- `select-value-icon` → `select-value-leading-icon`
+- `tabs-tab-icon` → `tabs-tab-leading-icon`
+
+### Size Prop
+
+Sizes now use one scale: `micro`, `mini`, `small`, `medium` and `large`. The
+32px control size is `medium` everywhere. The pixel sizes don't change.
+
+- `Button`: `normal` → `medium`
+- `Input`, `TextArea`, `Search`, `Combobox.Input`, `Command.Input`: `large` → `medium`
+- `Checkbox`, `Radio`, `Radio.Group`, `Switch`: `large` → `medium`
+- `Badge`: `micro` → `mini`, and `regular` → `medium`
+- `Tabs`: `small` → `mini`, `medium` → `small`, and `large` → `medium`
+- `Chip`: `small` → `mini`, and `large` → `small`
+- `Separator`: `size` → `variant`, `half` → `middle`, and `small` → `middle`
+
+> `Tabs` and `Chip` still accept `small`, and `Tabs` still accepts `medium`,
+> but both now render one step larger. Rename every `size` on them in one
+> pass, so that no value is renamed twice.
+
+### Variant Prop
+
+- `Input`, `TextArea`, `Search`: `default` → `outline`, and `borderless` → `text`
+- `FilterChip`: `default` → `outline`
+- `Chip`: `filled` → `solid`
+- `EmptyState`: `empty1` → `compact`, and `empty2` → `page`
+
+### Layout Props
+
+`Headline` and `Container` take `start` and `end` for `align`, which follow
+the text direction. `Grid` takes `align` and `justify`, as `Flex` does.
+
+- `Headline`, `Container`: `align="left"` → `align="start"`, and `align="right"` → `align="end"`
+- `Grid`: `alignItems` → `align`, and `justifyContent` → `justify`
+- `Grid` `justify` and `alignContent`: `space-between` → `between`, `space-around` → `around`, and `space-evenly` → `evenly`
+
+**Before**
+
+```tsx
+<Headline align="left">Title</Headline>
+<Grid alignItems="center" justifyContent="space-between" />
+```
+
+**After**
+
+```tsx
+<Headline align="start">Title</Headline>
+<Grid align="center" justify="between" />
+```
+
+### Controlled Props
+
+Props that hold state are now controlled from the first render. To set only
+the first value, use the `default` prop.
+
+- `DataView`: `query` → `defaultQuery`
+- `FilterChip`: `value` → `defaultValue`
+- `Select`: `searchValue` → `inputValue`, and `defaultSearchValue` → `defaultInputValue`
+
+**Before**
+
+```tsx
+<DataView query={{ group_by: ["team"] }} />
+<FilterChip label="Status" value="active" />
+```
+
+**After**
+
+```tsx
+<DataView defaultQuery={{ group_by: ["team"] }} />
+<FilterChip label="Status" defaultValue="active" />
+```
+
+> A controlled prop that is `undefined` on the first render leaves the
+> component uncontrolled, and later values are ignored. Pass `null` for an
+> empty controlled value. This also applies to `ColorPicker` `value` and
+> `mode`, `CodeBlock` `value` and `collapsed`, and `Command` `value`.
+
+### Change Callbacks
+
+Change callbacks now receive a second argument: Base UI's `eventDetails`, or
+a `details` object with `reason` and `event`.
+
+- `TextArea`: `onValueChange(value, event)` → `onValueChange(value, eventDetails)` (the native event is `eventDetails.event`)
+- `ColorPicker`: `onValueChange(value, mode)` → `onValueChange(value, details)` (the mode is `details.mode`)
+- `FilterChip`: `onValueChange(value, operation)` → `onValueChange(value, details)` (the operation is `details.operation`)
+- `Select`: `onSearch(value)` → `onInputValueChange(value, eventDetails)`
+- `DataView`: `onTableQueryChange(query)` → `onQueryChange(query, details)`
+- `Tour`: `onStepChange(index, step)` → `onStepIndexChange(index, details)` (the step is `details.step`)
+
+**Before**
+
+```tsx
+<ColorPicker onValueChange={(value, mode) => save(value, mode)} />
+<Tour steps={steps} onStepChange={(index, step) => track(step.id)} />
+```
+
+**After**
+
+```tsx
+<ColorPicker onValueChange={(value, details) => save(value, details.mode)} />
+<Tour steps={steps} onStepIndexChange={(index, details) => track(details.step.id)} />
+```
+
+These callbacks also get the second argument. Code that reads only the value
+keeps working.
+
+- `eventDetails`: `Accordion` `onValueChange`, `Select` `onValueChange` and `onOpenChange`, `Combobox` `onValueChange` and `onInputValueChange`, `Menu` and `ContextMenu` `onInputValueChange`, `Sidebar.Group` and `Reasoning` `onOpenChange`
+- `details`: `Sidebar` `onOpenChange`, `CodeBlock` `onCollapseChange`, `ChatPanel` `onModeChange`, `DataView` `onViewChange`, `FilterChip` `onOperationChange`, `PromptInput.Mentions` `onOpenChange`
+
+## Component Changes
+
+### Accordion
+
+- Arrow keys no longer move focus between triggers. Use Tab instead.
+- The root no longer has the `region` role.
+- A disabled trigger has the native `disabled` attribute, and Tab skips it.
+
+### Amount
+
+- Numbers use tabular digits by default. Pass `tabularNums={false}` to turn
+  this off.
+- With `hideDecimals`, a value between -1 and 0 shows `$0` instead of `-$0`.
+
+### Avatar
+
+- `disabled` → removed (set the opacity in your CSS)
+- `getAvatarColor` uses a new hash, so most names get a different color. Store
+  the color if it must not change.
+- `Avatar` has no default `radius` and follows the theme radius. Pass
+  `radius="full"` for a circle.
+
+### Breadcrumb
+
+- `Breadcrumb.Item current` → `Breadcrumb.Item active`
+- `data-current="true"` → `data-active="true"`
+
+### Button
+
+- A `loading` button ignores clicks and sets `aria-disabled="true"`. It stays
+  focusable. To let users cancel, render a separate button.
+
+### Calendar
+
+The old `Calendar` passed react-day-picker props through. The new `Calendar`
+is a compound component with its own props. See
+[Calendar](/docs/components/calendar).
+
+- `mode="single"` → removed (single is the default)
+- `mode="range"` → `selection="range"`
+- `mode="multiple"` → removed
+- `selected`, `onSelect` → `value`, `onValueChange`
+- `required` → `clearable={false}`
+- `startMonth`, `endMonth` → `minDate`, `maxDate` (use `yearRange` for the year list)
+- `disabled` (date matcher) → `isDateUnavailable(date)` (`disabled` now disables the whole calendar)
+- `numberOfMonths` → `Calendar.Days numberOfMonths`
+- `captionLayout="dropdown"` → `<Calendar.Caption dropdown />`
+- `showOutsideDays`, `weekStartsOn`, `showWeekNumber`, `fixedWeeks`, `modifiers`, `components`, `showTooltip` → moved to `Calendar.Grid`
+- `tooltipMessages`, `dateInfo` → moved to `Calendar.Grid` (functions only)
+- `loadingData` → `Calendar.Grid loading`
+- `footer` → `<Calendar.Footer>`
+- `classNames`, `locale`, `formatters`, `labels`, `hideNavigation`, `onDropdownOpen` → removed
+
+**Before**
+
+```tsx
+<Calendar mode="single" selected={date} onSelect={setDate} numberOfMonths={2} />
+```
+
+**After**
+
+```tsx
+<Calendar value={date} onValueChange={setDate}>
+  <Calendar.Days numberOfMonths={2} />
+</Calendar>
+```
+
+**Behavior Changes:**
+
+- A `Calendar` with no children renders nothing. Add `<Calendar.Days />`.
+- `Calendar.Grid` hides the days outside the month and always shows 6 weeks.
+  Set `showOutsideDays` and `fixedWeeks={false}` to change this.
+- Range inputs use `data-field` instead of `data-range-field`.
+- Style the parts with `data-slot`. The `date-picker-*`, `range-picker-*`,
+  `calendar-nav-*`, `calendar-grid-*`, `calendar-month-grid` and
+  `calendar-dropdown*` slots have been removed.
+
+### Callout
+
+- `className` and `style` now apply to the inner `callout` element, inside
+  the new `callout-transition` and `callout-transition-body` wrappers. Put
+  layout styles on your own wrapper.
+- A callout that dismisses itself unmounts 200ms after the click.
+
+### Checkbox, Radio, Switch
+
+- The `Checkbox` and `Radio` indicators stay mounted, with `data-unchecked`
+  when unchecked. A custom indicator `render` also runs when unchecked.
+- When a control has both a label and `aria-label`, `aria-label` sets its
+  name.
+
+### Chip
+
+`isDismissible` and `onDismiss` have been removed in favor of `Chip.Remove`.
+
+**Before**
+
+```tsx
+<Chip isDismissible onDismiss={handleRemove}>Tag</Chip>
+```
+
+**After**
+
+```tsx
 <Chip>
   Tag
   <Chip.Remove onClick={handleRemove} />
 </Chip>
 ```
 
-The remove button slots are `chip-remove` and `chip-remove-icon`. They were
-`chip-dismiss` and `chip-dismiss-icon`. A `trailingIcon` no longer hides when
-the chip has a remove button.
+- `chip-dismiss`, `chip-dismiss-icon` slots → `chip-remove`, `chip-remove-icon`
+- A `trailingIcon` now shows next to the remove button.
+- A chip with `onClick` and no `Chip.Remove` renders a `<button>` instead of a
+  `<span role="status">`.
 
-### 2. Pass chip props or elements to `Input` `chips`
+### CodeBlock
 
-Each item in `Input` `chips` is `Chip` props or a `Chip` element. `label` is
-now `children`. For a removable chip, pass an element with `Chip.Remove`.
+- `maxLines` shows exactly that many lines. v1 showed one more line under the
+  collapse button.
+
+### Collapsible
+
+- A disabled trigger has the native `disabled` attribute, and Tab skips it.
+
+### ColorPicker
+
+- `ColorPicker.Input` `value`, `defaultValue` → removed (the input shows the picker value)
+- `ColorPicker.Input` accepts typing. Pass `readOnly` to keep it read-only.
+- `ColorPicker.Area` is now a slider in the Tab order.
+
+### Combobox
+
+- `Combobox.Label` inside a group → `Combobox.GroupLabel` (`Combobox.Label` now labels the input)
+- `combobox-label` slot on the group heading → `combobox-group-label`
+- `Combobox.Content` shows "No results" when nothing matches. Remove your own
+  empty message, or use `<Combobox.Empty>` to change the text.
+- In `multiple` mode, chips show the item label instead of the value.
+- `input-chip`, `chip-dismiss` slots → `combobox-chip`, `combobox-chip-remove`
+
+### Command
+
+- `Command.Shortcut` → `Kbd` (see [Command.Shortcut](#commandshortcut))
+- `Command.DialogContent width={640}` → `style={{ width: 640 }}` or a `className`
+- `Command.DialogContent overlay` → removed (no backdrop renders)
+- On close, focus returns to the element that had focus before the dialog
+  opened.
+- `Command.Empty` shows only when the list is empty, and must be inside
+  `Command`.
+- Arrow keys now reach `disabled` items.
+
+### CopyButton
+
+- `CopyButton` renders a hidden `<span role="status">` (`copy-button-status`)
+  next to the button, and the button has `aria-label="Copy"`.
+
+### DataView
+
+`DataView` now renders a root `div` (`data-slot="data-view"`). It is a flex
+column that fills the height of its parent.
+
+- Update selectors and tests that expect the toolbar or the renderers as
+  direct children of your element. Query by `data-slot` instead.
+- Wrap inline content that you place directly in `DataView`.
+- Move layout styles such as `gap` to `DataView` with `className` or `style`.
+- `DataView.Search width` → removed (it fills its parent)
+
+**TanStack Table 9:**
+
+- `useDataView().table` has only column visibility, column filters, global
+  filter, sorting, expanding and row selection. Use `table.state` instead of
+  `table.getState()`.
+- Pass the row type to `useDataView<User>()`. Without it, rows are typed
+  `RowData`, and `row.original.name` doesn't compile.
+- Type `cell` and `header` with `DataViewRow` and `DataViewTable` instead of
+  the TanStack 8 types.
+- Filter `value` and `defaultFilterValue` are typed `DataViewFilterValue`
+  instead of `any`.
+
+**Filter Changes:**
+
+- New text filters start on `contains`, and send `ilike` with `%text%`.
+- Filters with no value (`''`, `null`, `undefined` or `[]`) are ignored and
+  left out of the query. Use `EmptyFilterValue` to filter empty cells.
+- Multiselect filters on numbers or booleans send `stringValue`, joined by
+  commas.
+- Select filters send the option value with its own type (`5`, not `"5"`).
+- Number filters accept only numbers.
+- Select fields without `filterOptions` are hidden from the add-filter menu.
+- In client mode, a filter on an array field compares each item.
+
+**Date Filter Changes:**
+
+- `stringValue` is a day key such as `'2026-08-15'`, instead of a UTC
+  timestamp. `value` doesn't change. Check backends that parse
+  `stringValue`.
+- Saved filters with an old timestamp still load.
+- Filters with no date, or with a day that doesn't exist such as
+  `2026-02-30`, are dropped.
+- Rows with a missing or unreadable date match only `neq`, and the timeline
+  doesn't draw them. Store dates as ISO 8601.
+- A date filter can be cleared. The chip stays, and the filter is left out of
+  the query.
+
+**Other Changes:**
+
+- `onQueryChange` also fires in client mode.
+- Client sort compares numbers, then dates, then text without case. Empty
+  values sort last.
+- Rows with their own `subRows` field render flat.
+- Clickable rows can take focus, and Enter or Space calls `onRowClick`.
+- `DataView` renders a hidden live region with `role="status"`.
+
+### DataView.Timeline
+
+- `renderCard` receives a `DataViewRow` instead of a TanStack 8 `Row`.
+- A `markers` array without a type keeps `variant` without an error. Type it
+  as `TimelineMarker[]`. The marker line uses `data-color` instead of
+  `data-variant`.
+- With `virtualized`, each lane is `estimatedRowHeight` tall, and taller cards
+  overflow.
+
+### Drawer
+
+`side` has been removed from `Drawer.Content`. Set it on `Drawer` instead.
+
+**Before**
 
 ```tsx
-// Before
-<Input chips={[{ label: 'Tag', onRemove: handleRemove }]} />
+<Drawer side="left">
+  <Drawer.Content side="left">...</Drawer.Content>
+</Drawer>
+```
 
-// After
+**After**
+
+```tsx
+<Drawer side="left">
+  <Drawer.Content>...</Drawer.Content>
+</Drawer>
+```
+
+> If only `Drawer.Content` had `side`, the drawer now opens from the right.
+
+### FilterChip
+
+`calendarProps` now takes `Calendar` props.
+
+- `calendarProps.dateFormat` → `calendarProps.formatValue(date, timeZone)`
+- `calendarProps.slotProps.calendar` → `minDate`, `maxDate`, `isDateUnavailable`, `defaultMonth`, `yearRange`
+- `calendarProps.inputProps` → `calendarProps.slotProps.input`
+- `calendarProps.popoverProps` → `calendarProps.slotProps.popover`
+- `calendarProps.onErrorChange` → `calendarProps.slotProps.input.onValidityChange`
+
+**Before**
+
+```tsx
+<FilterChip
+  columnType="date"
+  calendarProps={{
+    dateFormat: "YYYY-MM-DD",
+    slotProps: { calendar: { disabled: { after: new Date() } } }
+  }}
+/>
+```
+
+**After**
+
+```tsx
+<FilterChip
+  columnType="date"
+  calendarProps={{
+    formatValue: (date, timeZone) => date.toLocaleDateString("en-CA", { timeZone }),
+    maxDate: new Date()
+  }}
+/>
+```
+
+- `FilterChipValue` now includes `boolean` and mixed arrays.
+- Text chips start on `contains`, number chips accept only numbers, and select
+  chips keep the type of the option value.
+- Clearing a date calls `onValueChange` with `''`.
+
+### Headline
+
+- `Headline` no longer sets `width: 100%`. Add it with a `className` where
+  you need it.
+
+### IconButton
+
+- Event handlers receive Base UI events. Pass handlers through instead of
+  calling them with a React event.
+
+### Indicator
+
+- The default `aria-label` is `"Indicator"`.
+
+### Input
+
+Items in `chips` are now `Chip` props or `Chip` elements, and `label` is now
+`children`.
+
+**Before**
+
+```tsx
+<Input chips={[{ label: 'Tag', onRemove: handleRemove }]} />
+```
+
+**After**
+
+```tsx
 <Input
   chips={[
     <Chip key="tag">
@@ -440,562 +1068,123 @@ now `children`. For a removable chip, pass an element with `Chip.Remove`.
 />
 ```
 
-A disabled input disables the chips that you pass as props. Chip elements
-render as given, so pass `disabled` to them.
+> A disabled input disables the chips that you pass as props. Pass `disabled`
+> to chip elements yourself.
 
-## Unreleased: date filters compare whole days
+### Menu, ContextMenu, Menubar
 
-`DataView`, `DataTable` and `FilterChip` read and compare dates as calendar
-days, without dayjs. A date filter's control is
-[CalendarPreview](/docs/components/calendar-preview) instead of `DatePicker`.
-`Calendar`, `DatePicker` and `RangePicker` are still exported and do not change.
+Search now uses Base UI's menu filtering.
 
-### 1. Check how your backend reads `stringValue`
+- `inputRef`, `contentRef`, `isInitialRender` → removed
+- `value` on `Item`, `CheckboxItem`, `LinkItem`, `SubmenuTrigger` → `label` (`RadioItem` keeps `value`)
 
-A date filter's `stringValue` is a day key, `'2026-08-15'`. It used to be local
-midnight as a UTC instant, `'2026-08-14T18:30:00.000Z'` for a viewer in India.
-`value` does not change.
-
-```ts
-// Before
-onTableQueryChange={query => {
-  // '2026-08-14T18:30:00.000Z'
-  const day = query.filters?.[0]?.stringValue?.slice(0, 10); // '2026-08-14'
-}}
-
-// After
-onTableQueryChange={query => {
-  const day = query.filters?.[0]?.stringValue; // '2026-08-15'
-}}
-```
-
-If your backend took the date part of the old string, it read the day before
-for every viewer east of UTC. The new value fixes that. A backend that expects a
-full timestamp may read a date-only string differently, so test it.
-
-Saved filters and URL parameters that hold an old timestamp still load, as the
-day that instant falls on in the viewer's time zone.
-Rows that hold a `Date`, an epoch number, or a dayjs or moment object are read
-as before.
-
-DataView and DataTable compare and write the day in the viewer's time zone. If
-you set `calendarProps.timeZone` or `filterProps.calendar.timeZone` to another
-zone, a picked day can shift by one: 1 October picked in `Asia/Tokyo` is 30
-September for a viewer in New York. Leave `timeZone` unset for filters, or set
-it to the viewer's zone.
-
-### 2. Move `calendarProps` to CalendarPreview props
-
-`FilterChip`'s `calendarProps` and `DataTable`'s `filterProps.calendar` take
-CalendarPreview props now. `slotProps.popover` and `showCalendarIcon` work as
-before. `slotProps.input` takes `CalendarPreview.Input` props, which have no
-`value` or `defaultValue`. The typed-date error is still `'Invalid date'`, but
-it clears only when the typed text is valid or empty, or a date is committed.
-Closing the popup does not clear it. The callback that reports the error has a
-new name. See [One callback for typed dates](#one-callback-for-typed-dates).
-
-| Removed | Replacement |
-|---|---|
-| `dateFormat` | `formatValue(date, timeZone)`, which returns the label |
-| `slotProps.calendar` / nested `calendarProps` | `minDate`, `maxDate`, `isDateUnavailable`, `defaultMonth`, `yearRange` |
-| `inputProps` | `slotProps.input` |
-| `popoverProps` | `slotProps.popover` |
+**Before**
 
 ```tsx
-// Before
-<FilterChip
-  columnType="date"
-  calendarProps={{
-    dateFormat: "YYYY-MM-DD",
-    slotProps: { calendar: { disabled: { after: new Date() } } }
-  }}
-/>
-
-// After
-<FilterChip
-  columnType="date"
-  calendarProps={{
-    formatValue: (date, timeZone) =>
-      date.toLocaleDateString("en-CA", { timeZone }),
-    maxDate: new Date()
-  }}
-/>
+<Menu.Item value="link">Share</Menu.Item>
 ```
 
-`formatValue` changes only the label. The input still reads typed text in the
-default formats, such as `15 Aug 2026`.
-
-### 3. Handle a cleared date
-
-A date filter can be cleared: click the selected day, or empty the input. The
-chip then calls `onValueChange` with `''`. In `DataView` and `DataTable` the
-chip stays, and the filter is left out of the query until a date is picked
-again. If you render `FilterChip` yourself, handle `''`.
-
-### 4. Expect different rows from some filters
-
-These filters used to match by mistake, and now match differently:
-
-- A date filter with no value used to filter to today. It is now dropped.
-- A date filter passed in `query` used to filter to today. It now filters by its
-  own date.
-- A date filter on a `YYYY-MM-DD` day that does not exist, such as
-  `2026-02-30`, used to roll over to 2 March. It is now dropped. Other forms,
-  such as `2026/02/30` or `02/30/2026`, still roll over.
-- A row with no date used to be read as today, so it could match any operator,
-  depending on the filter day. It now matches only `neq`.
-- A row holding a `YYYY-MM-DD` day that does not exist used to roll over to a
-  real date. It now matches only `neq`, and the timeline does not draw it.
-- A row holding a numeric string or a boolean used to be read as a date, such
-  as the year 1792 for `'1786752000000'`. It now matches only `neq`, and the
-  timeline does not draw it.
-- A row holding a `T` time after a slashed, unpadded or partial date, such as
-  `'2026/1/1T10:30'`, used to be read. It now matches only `neq`, and the
-  timeline does not draw it. Store such dates as ISO 8601 (`2026-01-01T10:30`).
-
-## Unreleased: one size name per control height
-
-Controls share one set of size names. From smallest to largest, the names are
-`micro`, `mini`, `small`, `medium` and `large`. The 32px input and button size
-is `medium` everywhere. The pixel sizes do not change, and each component keeps
-its default size, so only code that passes an old value needs a change.
-
-| Component | Before | After |
-|---|---|---|
-| `Button` | `size="normal"` (default) | `size="medium"` (default) |
-| `Input`, `TextArea`, `Search`, `Combobox.Input`, `Command.Input` | `size="large"` (default) | `size="medium"` (default) |
-| `Checkbox`, `Radio`, `Radio.Group`, `Switch` | `size="large"` (default) | `size="medium"` (default) |
-| `Badge` | `size="micro"` | `size="mini"` |
-| `Badge` | `size="regular"` | `size="medium"` |
-| `Tabs` | `size="small"` | `size="mini"` |
-| `Tabs` | `size="medium"` (default) | `size="small"` (default) |
-| `Tabs` | `size="large"` | `size="medium"` |
-| `Chip` | `size="small"` (default) | `size="mini"` (default) |
-| `Chip` | `size="large"` | `size="small"` |
-
-TypeScript reports each old value, except on `Tabs` and `Chip`. `Tabs` still
-accepts `small` and `medium`, and `Chip` still accepts `small`, but each one now
-renders the next size up, so check every `Tabs` and `Chip` `size`. On the other
-components, `small` keeps its name, and `small` is still the `Badge` default.
-
-### Separator `size` becomes `variant`
-
-| Before | After |
-|---|---|
-| `size="full"` (default) | `variant="full"` (default) |
-| `size="half"` | `variant="middle"` |
-| `size="small"` | `variant="middle"`, or set the length with a class |
-
-`middle` insets both ends of the line from the container edges: 16px on a
-horizontal line and 8px on a vertical line. The line is centered. `half` was
-50% of the container and `small` was 20px, so check the lines that used them.
+**After**
 
 ```tsx
-// Before
-<Separator size="half" />
-
-// After
-<Separator variant="middle" />
+<Menu.Item label="Share link">Share</Menu.Item>
 ```
 
-## Unreleased: one-off props
-
-Some props that only one component had are removed or renamed to the names
-other components use. Defaults do not change, so only code that passes an old
-prop needs a change. TypeScript reports each old prop.
-
-| Component | Before | After |
-|---|---|---|
-| `Command.DialogContent` | `width={640}` | `style={{ width: 640 }}` or a `className` |
-| `Search`, `DataView.Search` | `width={240}` | A sized parent. `Search` fills its parent's width. |
-| `Skeleton` | `borderRadius` | `radius`: `none`, `small`, `medium`, `large` or `full` |
-| `Breadcrumb.Item` | `current` | `active`, as on `Sidebar.Item` |
-| `DatePicker` | `onErrorChange` | `onValidityChange` |
-| `FilterChip` | `calendarProps.onErrorChange` | `calendarProps.slotProps.input.onValidityChange` |
-
-```tsx
-// Before
-<Command.DialogContent width={640}>…</Command.DialogContent>
-<Search width={240} />
-<Skeleton borderRadius="50%" />
-<Breadcrumb.Item current>Profile</Breadcrumb.Item>
-
-// After
-<Command.DialogContent style={{ width: 640 }}>…</Command.DialogContent>
-<div style={{ width: 240 }}>
-  <Search />
-</div>
-<Skeleton radius="full" />
-<Breadcrumb.Item active>Profile</Breadcrumb.Item>
-```
-
-`Skeleton` keeps its default corner radius. For a value outside the radius
-scale, set `style={{ borderRadius }}`.
-
-The active `Breadcrumb.Item` has `data-active="true"` in place of
-`data-current="true"`. Update CSS that targets the old attribute.
-
-### One callback for typed dates
-
-`DatePicker` and `CalendarPreview.Input` report the validity of typed text with
-`onValidityChange`. `FilterChip` takes it on `calendarProps.slotProps.input`,
-which is its `CalendarPreview.Input`. The callback receives
-`{ valid, reason, message }`.
-`message` is `undefined` while the text is valid, so read `message` where you
-used the old error string:
-
-```tsx
-// Before
-<DatePicker onErrorChange={setError} />
-
-// After
-<DatePicker onValidityChange={({ message }) => setError(message)} />
-```
-
-`DatePicker` reports the reason `unparseable` or `out-of-bounds`, with the
-message `'Invalid date'`. The callback also fires when the reason changes and
-the text stays invalid.
-
-## 2.0: `Theme` is rewritten
-
-`Theme` used to put its tokens on `<html>` from an effect, so it could not
-server-render and only one could exist per page. It now mounts them on an
-element it renders, which makes a scope, a portalled popup and the root the same
-component, and adds radius, scaling, panel background and reduced-motion
-settings. See [Theme](/docs/theme/overview).
-
-The component keeps its name but not its props, so migrate the whole
-application at once rather than file by file.
-
-### 1. Reshape the props
-
-```tsx
-// Before
-<Theme
-  defaultTheme="system"
-  storageKey="theme"
-  style="modern"
-  accentColor="orange"
-  grayColor="mauve"
-  onThemeChange={(theme, resolved) => track(resolved)}
->
-  <App />
-</Theme>
-
-// After
-<Theme
-  persistKey="theme"
-  defaultValue={{
-    appearance: "system",
-    accentColor: "orange",
-    grayColor: "mauve"
-  }}
-  onValueChange={(value, changed) => {
-    if (changed.appearance) track(value.appearance);
-  }}
->
-  <App />
-</Theme>
-```
-
-`persistKey` now gates persistence rather than only naming it: without one,
-nothing is stored. It also ignores the bare theme name the old `Theme` wrote, so
-a returning user starts from the seed once.
-
-### 2. Rename the props
-
-| Removed | Replacement |
-|---|---|
-| `theme`, `forcedTheme` | `value.appearance` |
-| `defaultTheme` | `defaultValue.appearance` |
-| `accentColor`, `grayColor` as flat props | `defaultValue.accentColor`, `defaultValue.grayColor` |
-| `style` | `radius` plus the `--rs-font-*` tokens |
-| `onThemeChange` | `onValueChange` |
-| `enableSystem` | `appearance: "system"` |
-| `enableColorScheme` | Handled by the stylesheet |
-| `storageKey` | `persistKey` |
-| `themes`, `attribute`, `value` as a name-to-attribute map | None. Arbitrary named themes are not supported |
-| `ThemeProvider` alias | `Theme` |
-
-`icons` is unchanged, and `ThemeSwitcher` keeps its name.
-
-`style="modern" | "traditional"` becomes a radius level plus a font pair:
-`defaultValue={{ radius: "large" }}` with `--rs-font-title` and `--rs-font-body`
-set in CSS. The `data-style` attribute and the Lora / Josefin Sans pairing it
-selected are gone, along with the `--rs-font-lora` and `--rs-font-josefin-sans`
-tokens.
-
-### 3. Reshape the hook
-
-`useTheme` keeps its name and returns a different shape.
-
-| Removed | Replacement |
-|---|---|
-| `useTheme().theme` / `.setTheme` / `.resolvedTheme` / `.systemTheme` | `value` / `setValue` / `resolved` / `systemAppearance` |
-| `useTheme().themes` / `.forcedTheme` / `.style` / `.scopes` | None |
-| `useTheme({ storageKey })` | `useTheme().root` |
-
-```tsx
-// Before: force dark for a subtree
-<Theme forcedTheme="dark"><Sidebar /></Theme>
-// After
-<Theme value={{ appearance: "dark" }}><Sidebar /></Theme>
-
-// Before: flip the page theme from inside a scope
-const { setTheme } = useTheme({ storageKey: "theme" });
-// After
-const { root } = useTheme();
-root.setValue({ appearance: "dark" });
-```
-
-`useTheme` throws outside a provider instead of returning a no-op.
-
-### 4. Move anything that reads tokens inside the provider
-
-Tokens are no longer on `<html>`, so consumer CSS that declared custom
-properties on `:root` from `--rs-*` values, and hand-rolled portals that
-rendered outside the provider, have to move inside it. `<html>` no longer needs
-`suppressHydrationWarning`.
-
-<Callout color="neutral">
-  `Image` and `Avatar` now use the shared five radius values. `Image` gains
-  `large`. `Avatar` has no default radius and follows the theme, so pass
-  `radius="full"` to keep circles.
-</Callout>
-
-## 1.6: lucide replaces the radix icons
-
-Apsara used to draw its icons with [`@radix-ui/react-icons`](https://www.radix-ui.com/icons).
-Since 1.6 it draws them with [lucide](https://lucide.dev), behind stable keys
-you can replace one at a time.
-
-Some icons look different, `lucide-react` is a new peer dependency, and the
-names `@raystack/apsara/icons` exports have changed.
-
-### 1. Install the peer dependency
-
-```bash
-npm install lucide-react
-```
-
-The range is wide, `>=0.500.0 <2.0.0`, so your app picks the version — both the
-0.x and 1.x lines satisfy it. If a lucide release changes a drawing you care
-about, replace that one icon (step 5) rather than pinning the whole library.
-
-<Callout color="neutral">
-  `@radix-ui/react-icons` is no longer a dependency of Apsara. If your own code
-  imports from it, keep it in your own `dependencies`.
-</Callout>
-
-### 2. Rename what you imported from `@raystack/apsara/icons`
-
-That path used to export raw in-house SVG components. It now exports the 31
-icons Apsara's components draw, as replaceable icon components. Twelve of the old
-names are gone.
-
-<Callout color="danger">
-  These twelve imports fail to resolve. Import the glyph from `lucide-react`
-  instead.
-</Callout>
-
-| Removed name | Use instead | Appearance |
-| --- | --- | --- |
-| `BellIcon` | lucide `Bell` | Same glyph |
-| `BellSlashIcon` | lucide `BellOff` | Similar |
-| `BuildingsFilledIcon` | lucide `Building2` | Solid becomes stroke |
-| `CheckCircleFilledIcon` | lucide `CircleCheck` | Solid becomes stroke |
-| `CoinIcon` | lucide `Coins` | Similar |
-| `CoinColoredIcon` | lucide `Coins` | Loses its color |
-| `CrossCircleFilledIcon` | lucide `CircleX` | Solid becomes stroke |
-| `OrganizationIcon` | lucide `Building2` | Similar |
-| `ResetIcon` | lucide `RotateCcw` | Similar |
-| `ShoppingBagFilledIcon` | lucide `ShoppingBag` | Solid becomes stroke |
-| `SidebarIcon` | `PanelLeftIcon`, or lucide `PanelLeft` | Similar |
-| `TriangleRightIcon` | `ChevronRightIcon` | Solid triangle becomes a chevron |
-
-Two names survive, both with a new drawing:
-
-- `CoPilotIcon`: lucide `Sparkles` in place of the in-house solid sparkle.
-- `FilterIcon`: lucide `ListFilter` in place of the in-house solid funnel.
-
-A raw lucide component draws 24×24 at `strokeWidth={2}`, so set
-`size={16} strokeWidth={1.5}` at the call site to match the Apsara icons beside
-it, or wrap it once with `createIcon`, which applies those for you:
-
-```tsx
-// src/icons.ts
-import { createIcon } from '@raystack/apsara/icons';
-import { Bell } from 'lucide-react';
-
-export const BellIcon = createIcon('BellIcon', Bell);
-```
-
-See [Building your own icons](/docs/theme/icons#building-your-own-icons).
-
-### 3. Check the icons that changed shape
-
-These are inside Apsara's own components, so they change without you touching a
-call site. Everything else is the same glyph in a different drawing style.
-
-| Where | Before (radix) | After | What changed |
-| --- | --- | --- | --- |
-| `Sidebar` collapse | `ViewVerticalIcon` | `PanelLeftIcon` | A different glyph |
-| `Sidebar` group toggle | `TriangleDownIcon` | `ChevronDownIcon` | A solid triangle becomes a chevron |
-| `Menu` and `ContextMenu` submenu marker | in-house `TriangleRightIcon` | `ChevronRightIcon` | A solid triangle becomes a chevron |
-| `ChatPanel` expand | `SizeIcon` | `ExpandIcon` | A different glyph |
-| `ChatPanel` minimize | `MinusIcon` | `ShrinkIcon` | A dash becomes the matched pair of `ExpandIcon` |
-| `PromptInput` stop | `StopIcon` | `StopIcon` (lucide `Square`) | Solid becomes stroke |
-| `DataTable` sort ascending | `TextAlignTopIcon` | `SortAscendingIcon` | A different glyph |
-| `DataTable` and `DataView` sort descending | `TextAlignBottomIcon` | `SortDescendingIcon` | A different glyph |
-| `DataTable` and `DataView` display settings | `MixerHorizontalIcon` | `DisplayIcon` | Similar |
-| `DataTable` and `DataView` filters | in-house `FilterIcon` | `FilterIcon` (lucide `ListFilter`) | A solid funnel becomes filter lines |
-| `ChatPanel` minimized bubble | in-house `CoPilotIcon` | `CoPilotIcon` (lucide `Sparkles`) | A solid sparkle pair becomes a stroked sparkle |
-
-Two more are worth a look, though the glyph is nearly the same:
-
-- `DatePicker` and `RangePicker` draw `CalendarIcon`, which is lucide
-  `CalendarDays`, so the glyph has day marks inside it.
-- `Search`'s clear button and `Toast`'s error status draw `CircleX` in place of
-  radix `CrossCircledIcon`.
-
-### 4. Expect a 1px size change in some places
-
-Every Apsara icon renders at **16×16** with `strokeWidth={1.5}`, which draws the
-1px stroke of the design because lucide's viewBox is 24 units wide. The radix
-icons were intrinsically 15×15.
-
-- A call site that set no size grows from 15px to 16px.
-- A call site that set a CSS class is unaffected, since CSS beats an SVG presentation
-  attribute.
-- A call site that set `width`/`height` explicitly is unaffected, since your props are
-  applied after Apsara's base values.
-
-To change the size or the stroke of every icon at once, use the `props` half of
-`<Theme icons>`:
-
-```tsx
-<Theme icons={{ props: { width: 20, height: 20, strokeWidth: 1.25 } }}>
-```
-
-### 5. If you want the radix appearance back
-
-Apsara ships no radix preset, so register the radix icons yourself at `<Theme>`.
-Keep `@radix-ui/react-icons` in your own dependencies and copy this map:
-
-```tsx
-'use client';
-
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  CalendarIcon,
-  CheckCircledIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  CopyIcon,
-  Cross1Icon,
-  CrossCircledIcon,
-  DotsHorizontalIcon,
-  ExclamationTriangleIcon,
-  FileTextIcon,
-  InfoCircledIcon,
-  MagnifyingGlassIcon,
-  MinusIcon,
-  MixerHorizontalIcon,
-  MoonIcon,
-  PlusIcon,
-  SizeIcon,
-  StopIcon,
-  SunIcon,
-  TableIcon,
-  TextAlignBottomIcon,
-  TextAlignTopIcon
-} from '@radix-ui/react-icons';
-import { Theme, type IconOverrides } from '@raystack/apsara';
-
-const radixIcons: IconOverrides = {
-  ArrowDownIcon: ArrowDownIcon,
-  ArrowUpIcon: ArrowUpIcon,
-  CalendarIcon: CalendarIcon,
-  CheckIcon: CheckIcon,
-  ChevronDownIcon: ChevronDownIcon,
-  ChevronLeftIcon: ChevronLeftIcon,
-  ChevronRightIcon: ChevronRightIcon,
-  ClearIcon: CrossCircledIcon,
-  CopyIcon: CopyIcon,
-  DisplayIcon: MixerHorizontalIcon,
-  EllipsisIcon: DotsHorizontalIcon,
-  ErrorIcon: CrossCircledIcon,
-  ExpandIcon: SizeIcon,
-  FileTextIcon: FileTextIcon,
-  InfoIcon: InfoCircledIcon,
-  MinusIcon: MinusIcon,
-  MoonIcon: MoonIcon,
-  PlusIcon: PlusIcon,
-  SearchIcon: MagnifyingGlassIcon,
-  ShrinkIcon: MinusIcon,
-  SortAscendingIcon: TextAlignTopIcon,
-  SortDescendingIcon: TextAlignBottomIcon,
-  StopIcon: StopIcon,
-  SuccessIcon: CheckCircledIcon,
-  SunIcon: SunIcon,
-  TableIcon: TableIcon,
-  WarningIcon: ExclamationTriangleIcon,
-  XIcon: Cross1Icon
-};
-
-export function Providers({ children }: { children: React.ReactNode }) {
-  return <Theme icons={{ components: radixIcons }}>{children}</Theme>;
-}
-```
-
-Three keys are not in the map, because radix has no equivalent: `FilterIcon`,
-`PanelLeftIcon` and `CoPilotIcon`. All three were in-house SVGs before. Radix
-`MagicWandIcon` is the nearest stand-in for `CoPilotIcon` if you want one.
-
-You do not have to take the whole map. A partial map changes only the keys it
-names.
-
-### 6. Register from a client component
-
-An override map is an object of functions, and a function cannot cross the
-boundary from a React Server Component to a Client Component. If your `<Theme>`
-sits directly in a server layout today, move it into a `providers.tsx` file
-marked `'use client'`, as shown above.
-
-This applies to any runtime icon override.
-
-See [Icons](/docs/theme/icons) for the full set, the override API, and what each
-key draws.
-
-## 1.0: Base UI replaces Radix and Ariakit
-
-Apsara 1.0 rebuilds every component on [Base UI](https://base-ui.com) in place
-of Radix UI, Ariakit, sonner and cmdk. It is the largest migration Apsara has
-had, and it has a dedicated guide: the
-[v1 migration guide](https://github.com/raystack/apsara/blob/main/docs/V1-migration.md)
-walks through every component with before-and-after examples. The headlines:
-
-- **React 19 is required.** The peer range narrows from `^18 || ^19` to `^19`.
-- **`asChild` becomes `render`.** The Radix composition pattern is gone across
-  every trigger and primitive; children move onto the wrapper.
-- **Callbacks gain a second argument.** `onValueChange`, `onOpenChange` and
-  `onCheckedChange` now receive an `eventDetails` object after the value.
-- **Data attributes and CSS variables change.** `data-state="open"` becomes
-  `data-open`, and the `--radix-*` variables become Base UI names such as
-  `--anchor-width`. Custom CSS that targets Apsara internals needs updating.
-- **Form controls compose with `Field`.** `InputField` becomes `Input`, and
-  labels, descriptions and errors move to the new `Field` wrapper.
-- **Components are renamed.** `DropdownMenu` becomes `Menu` and `Sheet` becomes
-  `Drawer`, each with prop renames of its own.
-- **The pickers change contract.** `DatePicker` and `RangePicker` gain
-  `slotProps`, start unselected instead of defaulting to today, and require a
-  real `Date` (or `undefined`) as `value`.
-- **Layout scales go numeric.** `Flex` and `Grid` take `gap={1}` through
-  `gap={17}` in place of the named sizes, and `Headline` sizes become
-  `t1`–`t4`.
-
-If you are coming from 0.x, work through the full guide in order: the
-cross-cutting changes first, then your components one by one.
+- Items match on their text, or on `label`, and ignore case, accents and
+  punctuation.
+- Items in a searchable menu keep their `menuitem` roles instead of `option`.
+  The trigger has `aria-haspopup="dialog"`, and the input is a `searchbox`.
+- Closing the menu with search text calls `onInputValueChange` with `''` and
+  the reason `popup-close`.
+- Group labels stay visible while their group has matches.
+- `Menu.EmptyState` shows only when nothing matches.
+- Pressing the trigger of an open submenu closes it.
+
+### Message
+
+- `Message.Bubble` renders a `<p>`. Don't put lists or code blocks inside it.
+
+### OTPField
+
+- `sanitizeValue` → `normalizeValue` (also runs on `value` and `defaultValue`)
+
+### PromptInput
+
+- `onSubmit(value, event)` → `onSubmit(message, event)` (the text is `message.text`)
+- The editor textbox no longer has `aria-expanded`.
+
+### ScrollArea
+
+- The visible bar is the thumb's `::before`. Style it instead of the thumb
+  background.
+- The viewport no longer has `role="presentation"`.
+
+### Search
+
+- `width` → removed (place `Search` in a parent with a width)
+- Escape clears the text, then blurs the input. Inside a `Dialog` or
+  `Popover`, the first Escape clears the text instead of closing the parent.
+  Pass `clearOnEscape={false} blurOnEscape={false}` to keep the v1 behavior.
+- The clear button clears the input even without `onClear`, and `onClear`
+  receives the event.
+- The input role is `searchbox`.
+
+### Select
+
+- `Select.Label` inside a group → `Select.GroupLabel` (`Select.Label` now labels the field)
+- `select-label` slot on the group heading → `select-group-label`
+- Position props such as `alignOffset`, `collisionPadding` and `sticky` on
+  `Select.Content` now work.
+
+### Sidebar
+
+- `collapsible={false}` → `collapsible="none"`
+- `collapsible` → `collapsible="icon"` (the default)
+- `tooltipMessage` → `collapseTooltip`
+- `position` → `side` (`position` still works but is deprecated)
+- `useSidebar().position` → `useSidebar().side`
+- `data-position` → `data-side`
+- `data-collapse-disabled` → `data-collapse-mode="none"`
+- `aria-expanded` moved from the `<aside>` to the toggle button.
+- `Sidebar.Header` no longer has `role="banner"`. `Sidebar.Main` is a `list`,
+  and `Sidebar.Group` is a `listitem`.
+- Item labels stay in the DOM when the sidebar is collapsed, hidden with CSS.
+- `Sidebar.Item` leaves out `data-active` and `aria-disabled` when they are
+  false.
+
+### Skeleton
+
+- `borderRadius` → `radius` (`none`, `small`, `medium`, `large` or `full`)
+
+> For a value outside the scale, use `style={{ borderRadius }}`.
+
+### Slider
+
+- `label` → `thumbLabel`
+- `slider-label` slot on the thumb → `slider-thumb-label` (`slider-label` now marks `Slider.Label`)
+
+### Table
+
+- `Table.Row` has a background, which overrides a single-class background on
+  `Table.Cell`.
+- Rows with `data-state="selected"` get the accent background.
+- `Table.SectionHeader` merges your `className` instead of replacing it.
+
+### Toast
+
+- `toastManager.update(id, { leadingIcon: undefined })` resets the icon to
+  the default for the toast type.
+
+## Visual Changes
+
+These changes need no code change. Check them in your app and update
+screenshot tests.
+
+- `Drawer` floats, with a shadow and rounded corners.
+- `Accordion` trigger text is smaller.
+- `Image` and `Avatar` fade in when they load.
+- `Link` shows an underline on hover instead of dimming.
+- `Meter` and `Progress` fill with `transform: scaleX`, so a width on the
+  indicator has no effect.
+- `Tooltip` text uses the `mini` size.
+- Popups share one shadow and a hairline border.

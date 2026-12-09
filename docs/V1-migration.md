@@ -485,7 +485,7 @@ Unchanged: `size`, `radius`, `variant`, `color`, `fallback`, `src`, `alt`, `clas
 
 ### Calendar, DatePicker & RangePicker
 
-The three calendar surfaces were overhauled (see the package CHANGELOG, PR #819). The consumer-facing migration items:
+The three calendar surfaces were overhauled (see PR #819). The consumer-facing migration items:
 
 1. **`slotProps` replaces the per-slot props.** `inputProps`, `calendarProps`, `popoverProps` (and `RangePicker`'s `inputsProps`) are now `@deprecated` — they still work, but `slotProps` wins when both are set. Migrate to the consolidated shape:
 
