@@ -251,6 +251,11 @@ interface TimelineSection<TData, TItem> {
 
 interface TimelineCardViewProps<TData extends RowData> {
   row: DataViewRow<TData>;
+  /**
+   * The card does not read this prop. A change re-renders the card, so a
+   * `renderCard` that calls `row.getIsSelected()` updates.
+   */
+  selected: boolean;
   x: number;
   top: number;
   /** Null for point cards, where the wrapper sizes to its content. */
@@ -1745,6 +1750,7 @@ export function DataViewTimeline<TData extends RowData>({
             <TimelineCardView
               key={item.row.id}
               row={item.row}
+              selected={item.row.getIsSelected()}
               x={item.x}
               top={laneTops[item.lane]}
               renderWidth={item.renderWidth}
