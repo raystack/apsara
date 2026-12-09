@@ -11,8 +11,8 @@ How to migrate from Apsara v1 to v2.
 
 ### Update Packages
 
-Update `@raystack/apsara` and install `lucide-react`, which is now a peer
-dependency.
+Update `@raystack/apsara` and install `lucide-react` 0.500 or later, which is
+now a peer dependency.
 
 ```bash
 pnpm add @raystack/apsara@latest lucide-react
@@ -124,7 +124,8 @@ import { Button } from '@raystack/apsara';
 
 ### Update Styles
 
-Color and radius tokens now live on the `Theme` element instead of `:root`.
+All `--rs-*` tokens now live on the `Theme` element, so an override on
+`:root` doesn't reach the content inside it.
 
 - Move token overrides, and custom properties built from `--rs-*` values,
   from `:root` to `.rs-theme`.
@@ -134,6 +135,9 @@ Color and radius tokens now live on the `Theme` element instead of `:root`.
 - The `Theme` element sets `font-family` and `color`, so values set on `body`
   don't reach the content inside it. Set `--rs-font-body` on `.rs-theme`
   instead.
+- `body` sets `font-synthesis: none`, and `style.css` loads Inter only at
+  weights 400 and 500. Bold text renders at 500 and italic text renders
+  upright. Load the weights and styles that you use.
 - In a portal that you render yourself, spread `useThemeInjection()` on the
   portalled element. Apsara's own popups already do this.
 
@@ -173,6 +177,11 @@ builds. Select parts with `data-slot` instead.
 and `textarea` resize, and it now holds the `button` background reset that
 used to be in `style.css`.
 
+`normalize.css` also makes `img`, `svg`, `video`, `canvas`, `audio`, `iframe`,
+`embed` and `object` block elements, and limits `img` and `video` to
+`max-width: 100%` with `height: auto`. An icon inside text moves to its own
+line. Put it in a flex container, or set `display: inline-block` on it.
+
 **Token Changes:**
 
 - `--rs-font-lora`, `--rs-font-josefin-sans` → removed (load the font and set `--rs-font-title` or `--rs-font-body`)
@@ -197,7 +206,7 @@ used to be in `style.css`.
 - `DataTable.Toolbar`, `Search`, `Filters`, `DisplayControls` → `DataView.Toolbar`, `Search`, `Filters`, `DisplayControls`
 - `DataTable.Content` → `DataView.List variant="table"`
 - `DataTable.VirtualizedContent` → `DataView.List virtualized`
-- `useDataTable` → `useDataView`
+- `useDataTable` → `useDataView` (`columns` → `fields`)
 - `DataTableColumnDef` → `DataViewField` and `DataViewListColumn`
 - `DataTableQuery`, `DataTableSort` → `DataViewQuery`, `DataViewSort`
 
@@ -211,6 +220,8 @@ used to be in `style.css`.
 - `emptyState`, `zeroState` → `<DataView.EmptyState>`, `<DataView.ZeroState>`
 - `rowHeight` → `estimatedRowHeight`
 - `groupHeaderHeight`, `overscan`, `loadMoreOffset` → removed
+- `DataTable.Content` `classNames` → `data-slot` selectors such as `data-view-list`, `data-view-list-header` and `data-view-list-row` (`table` and `body` have no match)
+- `DataTable.DisplayControls` `classNames` → removed
 - `defaultSort` is now required.
 
 **Column Changes:**
@@ -351,6 +362,10 @@ const [open, setOpen] = useState(false);
 - `slotProps.endInput`, `inputsProps.endDate` → `<Calendar.Input field="end">`
 - `pickerGroupClassName` → your own wrapper inside `Calendar.Trigger`
 - `footer` → `<Calendar.Footer>`
+- `dateFormat`, `slotProps.calendar`, `calendarProps`, `slotProps.popover`, `popoverProps` → same as for `DatePicker`
+- `showCalendarIcon={false}` → `trailingIcon={null}` on each `Calendar.Input`
+- `children({ startDate, endDate })` → children of `Calendar.Trigger` (read the value with `useCalendar()`)
+- Two months → one month (pass `numberOfMonths={2}` to `Calendar.Days`)
 
 **Before**
 
@@ -404,8 +419,10 @@ const [open, setOpen] = useState(false);
   the day and month swapped.
 - `minDate` and `maxDate` limit which days can be picked. They don't limit
   month navigation.
-- The default error message is `'Invalid input'`, with the reasons
-  `unparseable`, `out-of-bounds`, `unavailable` and `out-of-order`.
+- The default error message is `'Invalid input'`. For `out-of-order`, it is
+  `'Start date cannot be after the end date'` or
+  `'End date cannot be before the start date'`. Pass `errorMessages` to
+  `Calendar.Input` to change them.
 - Dates are formatted and compared in `timeZone`. v1 formatted them in the
   browser time zone.
 - `Calendar` accepts `div` props, so a leftover `onSelect` still compiles, but
@@ -456,7 +473,11 @@ instead:
 - `ResetIcon` → `RotateCcw`
 - `ShoppingBagFilledIcon` → `ShoppingBag`
 - `SidebarIcon` → `PanelLeftIcon` (from `@raystack/apsara/icons`)
+- `SortAscendingIcon` → `ArrowUpNarrowWide`
+- `TableIcon` → `Table`
 - `TriangleRightIcon` → `ChevronRightIcon` (from `@raystack/apsara/icons`)
+
+`SortAscendingIcon` and `TableIcon` are no longer `IconOverrides` keys either.
 
 Wrap a lucide icon with `createIcon` to give it the same size and stroke as
 Apsara's icons:
@@ -580,7 +601,7 @@ visual style.
 - `Indicator`: `variant` → `color`, and `warning` → `attention`
 - `Callout`: `type` → `color`, `grey` → `neutral`, `alert` → `danger`, and `normal` → `primary`
 - `AnnouncementBar`: `variant` → `color`, `normal` → `neutral`, and `error` → `danger`
-- `Text`, `Link`, `Tour.Progress`: `variant` → `color`
+- `Text`, `Link`, `CodeBlock.Label`, `Tour.Progress`: `variant` → `color`
 - `Spinner`: `color="default"` → `color="inherit"`
 - `DataView.Timeline` markers: `variant` → `color`, and `default` → `neutral`
 
@@ -641,15 +662,16 @@ Icons before and after the content now use `leadingIcon` and
 ### Size Prop
 
 Sizes now use one scale: `micro`, `mini`, `small`, `medium` and `large`. The
-32px control size is `medium` everywhere. The pixel sizes don't change.
+32px control size is `medium` everywhere. The pixel sizes don't change,
+except for `Separator`.
 
 - `Button`: `normal` → `medium`
-- `Input`, `TextArea`, `Search`, `Combobox.Input`, `Command.Input`: `large` → `medium`
+- `Input`, `TextArea`, `Search`, `Combobox.Input`, `Command.Input`, `ColorPicker.Input`: `large` → `medium`
 - `Checkbox`, `Radio`, `Radio.Group`, `Switch`: `large` → `medium`
 - `Badge`: `micro` → `mini`, and `regular` → `medium`
 - `Tabs`: `small` → `mini`, `medium` → `small`, and `large` → `medium`
 - `Chip`: `small` → `mini`, and `large` → `small`
-- `Separator`: `size` → `variant`, `half` → `middle`, and `small` → `middle`
+- `Separator`, `FloatingActions.Separator`: `size` → `variant`, `half` → `middle`, and `small` → `middle` (`middle` spans the full length minus a margin at each end, so the line is longer)
 
 > `Tabs` and `Chip` still accept `small`, and `Tabs` still accepts `medium`,
 > but both now render one step larger. Rename every `size` on them in one
@@ -657,7 +679,7 @@ Sizes now use one scale: `micro`, `mini`, `small`, `medium` and `large`. The
 
 ### Variant Prop
 
-- `Input`, `TextArea`, `Search`: `default` → `outline`, and `borderless` → `text`
+- `Input`, `TextArea`, `Search`, `Combobox.Input`, `ColorPicker.Input`: `default` → `outline`, and `borderless` → `text`
 - `FilterChip`: `default` → `outline`
 - `Chip`: `filled` → `solid`
 - `EmptyState`: `empty1` → `compact`, and `empty2` → `page`
@@ -711,7 +733,9 @@ the first value, use the `default` prop.
 > A controlled prop that is `undefined` on the first render leaves the
 > component uncontrolled, and later values are ignored. Pass `null` for an
 > empty controlled value. This also applies to `ColorPicker` `value` and
-> `mode`, `CodeBlock` `value` and `collapsed`, and `Command` `value`.
+> `mode`, `CodeBlock` `value` and `collapsed`, `Command` `value`, `Menu` and
+> `ContextMenu` `open` and `inputValue`, `Sidebar` and `Sidebar.Group` `open`,
+> and `DataView` `view`.
 
 ### Change Callbacks
 
@@ -922,6 +946,9 @@ column that fills the height of its parent.
   `table.getState()`.
 - Pass the row type to `useDataView<User>()`. Without it, rows are typed
   `RowData`, and `row.original.name` doesn't compile.
+- `DataViewProps`, `DataViewListProps`, `DataViewTimelineProps`,
+  `DataViewCustomProps` and `useDataView` require the row type to be an
+  object. Add `T extends object` to your own generic wrappers.
 - Type `cell` and `header` with `DataViewRow` and `DataViewTable` instead of
   the TanStack 8 types.
 - Filter `value` and `defaultFilterValue` are typed `DataViewFilterValue`
@@ -1029,6 +1056,8 @@ column that fills the height of its parent.
 - `FilterChipValue` now includes `boolean` and mixed arrays.
 - Text chips start on `contains`, number chips accept only numbers, and select
   chips keep the type of the option value.
+- With `columnType="number"`, `onValueChange` sends a number. Partial input
+  (`''`, `-`, `.` or `-.`) still arrives as a string.
 - Clearing a date calls `onValueChange` with `''`.
 
 ### Headline
@@ -1099,7 +1128,7 @@ Search now uses Base UI's menu filtering.
   the reason `popup-close`.
 - Group labels stay visible while their group has matches.
 - `Menu.EmptyState` shows only when nothing matches.
-- Pressing the trigger of an open submenu closes it.
+- Tapping the trigger of an open submenu on a touch screen closes it.
 
 ### Message
 
@@ -1128,6 +1157,8 @@ Search now uses Base UI's menu filtering.
   Pass `clearOnEscape={false} blurOnEscape={false}` to keep the v1 behavior.
 - The clear button clears the input even without `onClear`, and `onClear`
   receives the event.
+- Clearing with the button or Escape calls `onChange` with an empty value
+  before `onClear`. Don't repeat the same work in both handlers.
 - The input role is `searchbox`.
 
 ### Select
@@ -1150,6 +1181,10 @@ Search now uses Base UI's menu filtering.
 - `Sidebar.Header` no longer has `role="banner"`. `Sidebar.Main` is a `list`,
   and `Sidebar.Group` is a `listitem`.
 - Item labels stay in the DOM when the sidebar is collapsed, hidden with CSS.
+- Elements with `data-collapse-hidden` are hidden with `max-width: 0` and
+  `opacity: 0` instead of `display: none`, so they keep their height. To
+  remove them from the layout, add
+  `[data-slot="sidebar"][data-closed] [data-collapse-hidden] { display: none; }`.
 - `Sidebar.Item` leaves out `data-active` and `aria-disabled` when they are
   false.
 
