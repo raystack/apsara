@@ -149,6 +149,32 @@ export function compareValues<TData extends RowData>(
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+const ACCENTS = /[\u0300-\u036f]/g;
+
+const NON_ASCII = /[\u0080-\uffff]/;
+
+function foldSearchText(text: string): string {
+  if (!NON_ASCII.test(text)) return text.toLowerCase();
+  return text
+    .normalize('NFKD')
+    .replace(ACCENTS, '')
+    .normalize('NFC')
+    .toLowerCase();
+}
+
+export function searchFilterFn<TData extends RowData>(
+  row: DataViewRow<TData>,
+  columnId: string,
+  search: string
+): boolean {
+  if (isGroupRowData(row.original)) return false;
+  const value = row.getValue(columnId);
+  const text = value == null ? '' : foldSearchText(String(value));
+  return text.includes(search);
+}
+searchFilterFn.resolveFilterValue = (search: unknown) =>
+  foldSearchText(String(search));
+
 /**
  * Bucket data into `GroupedData` entries keyed by `group_by`. When a resolver
  * is supplied for that key, the resolver runs per-row; otherwise the field is

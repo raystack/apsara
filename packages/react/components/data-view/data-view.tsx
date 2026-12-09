@@ -48,6 +48,7 @@ import {
   hasQueryChanged,
   isGroupRowData,
   isSameQuery,
+  searchFilterFn,
   toColumnFiltersState,
   toSortingState,
   transformToDataViewQuery
@@ -268,6 +269,7 @@ function DataViewRoot<TData extends RowData>({
       getSubRows: row => (isGroupRowData<TData>(row) ? row.subRows : undefined),
       manualSorting: mode === 'server',
       manualFiltering: mode === 'server',
+      globalFilterFn: searchFilterFn,
       onColumnVisibilityChange: handleColumnVisibilityChange,
       onRowSelectionChange: handleRowSelectionChange,
       initialState: { columnVisibility: initialColumnVisibility },
