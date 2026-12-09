@@ -1290,8 +1290,14 @@ describe('DataView', () => {
   });
 
   describe('Row rendering', () => {
-    const renderCounted = (defaultQuery?: DataViewQuery) => {
+    interface CountedProps {
+      defaultQuery?: DataViewQuery;
+      data?: TestData[];
+      onRowClick?: (row: TestData) => void;
+    }
+    const renderCounted = (initial: CountedProps = {}) => {
       const renders: Record<string, number> = {};
+      const clicks: { position: number; index: number }[] = [];
       let ctx: ReturnType<typeof useDataViewForTest<TestData>> | undefined;
       function Capture() {
         ctx = useDataViewForTest<TestData>();
@@ -1315,25 +1321,48 @@ describe('DataView', () => {
             renders[row.id] = (renders[row.id] ?? 0) + 1;
             return `${row.getDisplayIndex() + 1} ${row.original.name}`;
           }
+        },
+        {
+          accessorKey: 'position',
+          cell: ({ row }) => (
+            <button
+              type='button'
+              aria-label={`Position of ${row.original.name}`}
+              onClick={() =>
+                clicks.push({
+                  position: row.getDisplayIndex(),
+                  index: row.index
+                })
+              }
+            />
+          )
         }
       ];
-      const { container } = render(
+      const view = (props: CountedProps) => (
         <DataView
-          data={mockData}
+          data={props.data ?? mockData}
           fields={mockFields}
           defaultSort={defaultSort}
-          defaultQuery={defaultQuery}
+          defaultQuery={props.defaultQuery}
           getRowId={row => String(row.id)}
+          onRowClick={props.onRowClick}
         >
           <DataView.List columns={columns} />
           <Capture />
         </DataView>
       );
+      const { container, rerender } = render(view(initial));
       const rowNames = () =>
         getAllSlots(container, 'data-view-list-row').map(
           row => row.textContent
         );
-      return { renders, rowNames, getCtx: () => ctx };
+      return {
+        renders,
+        clicks,
+        rowNames,
+        getCtx: () => ctx,
+        update: (props: CountedProps) => rerender(view(props))
+      };
     };
 
     it('re-renders only the row whose selection changes', async () => {
@@ -1348,7 +1377,7 @@ describe('DataView', () => {
 
     it('re-renders only the rows that move when the sort changes during a search', () => {
       const { renders, rowNames, getCtx } = renderCounted({
-        search: 'example'
+        defaultQuery: { search: 'example' }
       });
       act(() =>
         getCtx()?.updateTableQuery(query => ({
@@ -1362,6 +1391,64 @@ describe('DataView', () => {
         '3 Bob Johnson'
       ]);
       expect(renders).toEqual({ '1': 2, '2': 1, '3': 2 });
+    });
+
+    it('keeps the rows and their row objects when the search changes', async () => {
+      const user = userEvent.setup();
+      const { renders, clicks, getCtx } = renderCounted();
+      act(() =>
+        getCtx()?.updateTableQuery(query => ({ ...query, search: 'example' }))
+      );
+      expect(renders).toEqual({ '1': 1, '2': 1, '3': 1 });
+      await user.click(
+        screen.getByRole('button', { name: 'Position of Jane Smith' })
+      );
+      expect(clicks).toEqual([{ position: 1, index: 1 }]);
+    });
+
+    it('re-renders only the row whose data changes', () => {
+      const { renders, rowNames, update } = renderCounted();
+      update({
+        data: mockData.map(item =>
+          item.id === 2 ? { ...item, name: 'Jane Doe' } : item
+        )
+      });
+      expect(rowNames()).toEqual(['1 Bob Johnson', '2 Jane Doe', '3 John Doe']);
+      expect(renders).toEqual({ '1': 1, '2': 2, '3': 1 });
+    });
+
+    it('re-renders a row whose index in data changes', async () => {
+      const user = userEvent.setup();
+      const { clicks, update } = renderCounted();
+      update({
+        data: [
+          {
+            id: 4,
+            name: 'Zoe Lee',
+            email: 'zoe@example.com',
+            status: 'active'
+          },
+          ...mockData
+        ]
+      });
+      await user.click(
+        screen.getByRole('button', { name: 'Position of Jane Smith' })
+      );
+      expect(clicks).toEqual([{ position: 1, index: 2 }]);
+    });
+
+    it('keeps the rows and calls the latest handler when an inline onRowClick changes', async () => {
+      const user = userEvent.setup();
+      const first = vi.fn();
+      const latest = vi.fn();
+      const { renders, update } = renderCounted({
+        onRowClick: row => first(row)
+      });
+      update({ onRowClick: row => latest(row) });
+      expect(renders).toEqual({ '1': 1, '2': 1, '3': 1 });
+      await user.click(screen.getByText('2 Jane Smith'));
+      expect(first).not.toHaveBeenCalled();
+      expect(latest).toHaveBeenCalledWith(mockData[1]);
     });
   });
 

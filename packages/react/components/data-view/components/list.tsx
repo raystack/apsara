@@ -74,7 +74,7 @@ interface DataViewListRowProps<TData extends RowData, TValue> {
 
 /**
  * One data row. It is memoized, so it skips the List's re-renders until its
- * row object, its selection, its position or the List's columns change.
+ * row data, its selection, its position or the List's columns change.
  * Every prop but `row`, `accessors`, `columnMap`, `onRowClick` and `measure`
  * is primitive.
  */
@@ -180,8 +180,38 @@ function DataViewListRowInner<TData extends RowData, TValue>({
   );
 }
 
+function isSameRow<TData extends RowData>(
+  a: DataViewRow<TData>,
+  b: DataViewRow<TData>
+) {
+  return (
+    a === b ||
+    (a.id === b.id &&
+      a.original === b.original &&
+      a.index === b.index &&
+      a.depth === b.depth &&
+      a.parentId === b.parentId)
+  );
+}
+
+/**
+ * Compares `row` by its fields, not by object: new `data` and a filter on
+ * grouped data build new row objects for unchanged rows. The event handlers
+ * of a skipped row keep the old object, where `getDisplayIndex()` returns -1.
+ */
+function areRowPropsEqual<TData extends RowData, TValue>(
+  prev: DataViewListRowProps<TData, TValue>,
+  next: DataViewListRowProps<TData, TValue>
+) {
+  for (const key of Object.keys(next) as (keyof typeof next)[]) {
+    if (key !== 'row' && prev[key] !== next[key]) return false;
+  }
+  return isSameRow(prev.row, next.row);
+}
+
 const DataViewListRow = memo(
-  DataViewListRowInner
+  DataViewListRowInner,
+  areRowPropsEqual
 ) as unknown as typeof DataViewListRowInner & { displayName?: string };
 DataViewListRow.displayName = 'DataView.ListRow';
 

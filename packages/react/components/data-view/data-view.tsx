@@ -2,6 +2,7 @@
 
 import { mergeProps, useRender } from '@base-ui/react';
 import { useControlled } from '@base-ui/utils/useControlled';
+import { useStableCallback } from '@base-ui/utils/useStableCallback';
 import {
   type ColumnVisibilityState,
   type RowData,
@@ -197,8 +198,8 @@ function DataViewRoot<TData extends RowData>({
     }
   }
 
-  // One memo per slice: the row models compare slices by identity, and a new
-  // filter array rebuilds every row object, which re-renders every List row.
+  // One memo per slice: the row models compare slices by identity, so a new
+  // filter array would run the filters on every row again.
   const sorting = useMemo(
     () => toSortingState(tableQuery.sort),
     [tableQuery.sort]
@@ -224,6 +225,7 @@ function DataViewRoot<TData extends RowData>({
   ]);
 
   const group_by = tableQuery.group_by?.[0];
+  const isGrouped = Boolean(group_by) && group_by !== defaultGroupOption.id;
 
   // Column defs are derived from EFFECTIVE fields so toolbar + headless filter/
   // sort/visibility reflect the active view's metadata override.
@@ -273,15 +275,17 @@ function DataViewRoot<TData extends RowData>({
       onColumnVisibilityChange: handleColumnVisibilityChange,
       onRowSelectionChange: handleRowSelectionChange,
       initialState: { columnVisibility: initialColumnVisibility },
-      filterFromLeafRows: true,
+      // A group row matches when one of its data rows does, so grouped data
+      // filters from the leaves. That builds a new object for every row, so
+      // flat data filters from the root, which keeps the row objects.
+      filterFromLeafRows: isGrouped,
       state: {
         sorting,
         columnFilters,
         globalFilter: tableQuery.search,
         columnVisibility,
         rowSelection,
-        expanded:
-          group_by && group_by !== defaultGroupOption.id ? true : undefined
+        expanded: isGrouped ? true : undefined
       }
     }),
     [
@@ -297,7 +301,7 @@ function DataViewRoot<TData extends RowData>({
       tableQuery.search,
       columnVisibility,
       rowSelection,
-      group_by
+      isGrouped
     ]
   );
   const table = useTable(tableOptions);
@@ -319,6 +323,11 @@ function DataViewRoot<TData extends RowData>({
   })();
 
   const hasData = rowCount > 0 || loading;
+
+  // List rows and Timeline cards are memoized against `onRowClick`, so an
+  // inline handler would re-render all of them on each render of the parent.
+  const stableRowClick = useStableCallback(onRowClick);
+  const handleRowClick = onRowClick ? stableRowClick : undefined;
 
   const hasActiveQueryFlag = useMemo(
     () => computeHasActiveQuery(tableQuery, defaultSort),
@@ -347,7 +356,7 @@ function DataViewRoot<TData extends RowData>({
       defaultSort,
       totalRowCount,
       loadingRowCount,
-      onRowClick,
+      onRowClick: handleRowClick,
       shouldShowFilters,
       columnVisibility,
       setColumnVisibility: handleColumnVisibilityChange,
@@ -376,7 +385,7 @@ function DataViewRoot<TData extends RowData>({
       defaultSort,
       totalRowCount,
       loadingRowCount,
-      onRowClick,
+      handleRowClick,
       shouldShowFilters,
       columnVisibility,
       handleColumnVisibilityChange,
