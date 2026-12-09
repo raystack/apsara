@@ -128,6 +128,8 @@ A field can hold an array, for example the labels of a ticket. In client mode, a
 
 `DataView.Search` writes the input to `query.search`, which feeds TanStack's `globalFilter`, so rows are filtered across every field as the user types. Drop it into the toolbar wherever you want it; in client mode no extra wiring is needed. Type a name, email, or team below to filter the rows.
 
+In client mode, search ignores case and accents, so `jose` finds `José`. Full-width letters match their usual form.
+
 <Demo data={searchPreview} />
 
 By default search auto-disables in the zero state (no data and no active query) and re-enables the moment the user types. Pass `autoDisableInZeroState={false}` to keep it always enabled, or `disabled` to control it yourself. In server mode, read `query.search` in `onQueryChange` and filter on the backend.

@@ -1121,6 +1121,28 @@ describe('DataView', () => {
       expect(textOf(container, 'data-view-list-row')).toEqual(['Jane Smith']);
     });
 
+    it('drops a group whose rows do not match the search', () => {
+      const { container } = render(
+        <DataView
+          data={[{ label: 'Plan', status: 'todo' }]}
+          fields={[
+            { accessorKey: 'label', label: 'Label' },
+            {
+              accessorKey: 'status',
+              label: 'Status',
+              groupable: true,
+              groupLabelsMap: { todo: 'Backlog' }
+            }
+          ]}
+          defaultSort={{ name: 'label', order: 'asc' }}
+          defaultQuery={{ group_by: ['status'], search: 'backlog' }}
+        >
+          <DataView.List columns={[{ accessorKey: 'label' }]} />
+        </DataView>
+      );
+      expect(getSlot(container, 'data-view-list-row')).toBeNull();
+    });
+
     it('drops a group when a negative filter removes all its rows', () => {
       const { container } = renderGrouped({
         filters: [{ name: 'name', operator: 'neq', value: 'Jane Smith' }]
@@ -1194,6 +1216,29 @@ describe('DataView', () => {
         { search: 'urgent' }
       );
       expect(rows).toEqual(['Ship']);
+    });
+
+    it('searches text without case or accents', () => {
+      const decomposed = 'Rene\u0301e';
+      const data = ['José', 'Jose', 'Joseph', 'Émile', decomposed, '𝐉𝐨𝐬𝐡'].map(
+        title => ({ title, note: null })
+      );
+      const matches = ['José', 'Jose', 'Joseph'];
+      expect(renderTasks(data, { search: 'jose' })).toEqual(matches);
+      expect(renderTasks(data, { search: 'JOSÉ' })).toEqual(matches);
+      expect(renderTasks(data, { search: 'Ｊｏｓｅ' })).toEqual(matches);
+      expect(renderTasks(data, { search: 'emile' })).toEqual(['Émile']);
+      expect(renderTasks(data, { search: 'renée' })).toEqual([decomposed]);
+      expect(renderTasks(data, { search: 'josh' })).toEqual(['𝐉𝐨𝐬𝐡']);
+    });
+
+    it('keeps marks that are part of a letter when it searches', () => {
+      const data = ['किताब', 'कमल', '각', '가'].map(title => ({
+        title,
+        note: null
+      }));
+      expect(renderTasks(data, { search: 'कि' })).toEqual(['किताब']);
+      expect(renderTasks(data, { search: '가' })).toEqual(['가']);
     });
 
     it('sorts text without case and numbers inside text by value', () => {
