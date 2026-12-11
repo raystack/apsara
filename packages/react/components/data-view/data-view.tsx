@@ -2,6 +2,7 @@
 
 import { mergeProps, useRender } from '@base-ui/react';
 import { useControlled } from '@base-ui/utils/useControlled';
+import { useStableCallback } from '@base-ui/utils/useStableCallback';
 import {
   type ColumnVisibilityState,
   type RowData,
@@ -48,8 +49,9 @@ import {
   hasQueryChanged,
   isGroupRowData,
   isSameQuery,
-  queryToTableState,
   searchFilterFn,
+  toColumnFiltersState,
+  toSortingState,
   transformToDataViewQuery
 } from './utils';
 
@@ -196,9 +198,13 @@ function DataViewRoot<TData extends RowData>({
     }
   }
 
-  const reactTableState = useMemo(
-    () => queryToTableState(tableQuery),
-    [tableQuery]
+  const sorting = useMemo(
+    () => toSortingState(tableQuery.sort),
+    [tableQuery.sort]
+  );
+  const columnFilters = useMemo(
+    () => toColumnFiltersState(tableQuery.filters),
+    [tableQuery.filters]
   );
 
   const onDisplaySettingsReset = useCallback(() => {
@@ -217,6 +223,7 @@ function DataViewRoot<TData extends RowData>({
   ]);
 
   const group_by = tableQuery.group_by?.[0];
+  const isGrouped = Boolean(group_by) && group_by !== defaultGroupOption.id;
 
   // Column defs are derived from EFFECTIVE fields so toolbar + headless filter/
   // sort/visibility reflect the active view's metadata override.
@@ -266,13 +273,14 @@ function DataViewRoot<TData extends RowData>({
       onColumnVisibilityChange: handleColumnVisibilityChange,
       onRowSelectionChange: handleRowSelectionChange,
       initialState: { columnVisibility: initialColumnVisibility },
-      filterFromLeafRows: true,
+      filterFromLeafRows: isGrouped,
       state: {
-        ...reactTableState,
+        sorting,
+        columnFilters,
+        globalFilter: tableQuery.search,
         columnVisibility,
         rowSelection,
-        expanded:
-          group_by && group_by !== defaultGroupOption.id ? true : undefined
+        expanded: isGrouped ? true : undefined
       }
     }),
     [
@@ -283,10 +291,12 @@ function DataViewRoot<TData extends RowData>({
       handleColumnVisibilityChange,
       handleRowSelectionChange,
       initialColumnVisibility,
-      reactTableState,
+      sorting,
+      columnFilters,
+      tableQuery.search,
       columnVisibility,
       rowSelection,
-      group_by
+      isGrouped
     ]
   );
   const table = useTable(tableOptions);
@@ -308,6 +318,9 @@ function DataViewRoot<TData extends RowData>({
   })();
 
   const hasData = rowCount > 0 || loading;
+
+  const stableRowClick = useStableCallback(onRowClick);
+  const handleRowClick = onRowClick ? stableRowClick : undefined;
 
   const hasActiveQueryFlag = useMemo(
     () => computeHasActiveQuery(tableQuery, defaultSort),
@@ -336,7 +349,7 @@ function DataViewRoot<TData extends RowData>({
       defaultSort,
       totalRowCount,
       loadingRowCount,
-      onRowClick,
+      onRowClick: handleRowClick,
       shouldShowFilters,
       columnVisibility,
       setColumnVisibility: handleColumnVisibilityChange,
@@ -365,7 +378,7 @@ function DataViewRoot<TData extends RowData>({
       defaultSort,
       totalRowCount,
       loadingRowCount,
-      onRowClick,
+      handleRowClick,
       shouldShowFilters,
       columnVisibility,
       handleColumnVisibilityChange,

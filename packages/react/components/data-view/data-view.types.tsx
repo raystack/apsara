@@ -1,7 +1,9 @@
 import type { Tabs as TabsPrimitive, useRender } from '@base-ui/react';
 import type {
+  CellContext,
   ColumnDef,
   ColumnVisibilityState,
+  HeaderContext,
   ReactTable,
   Row,
   RowData,
@@ -32,6 +34,18 @@ export type DataViewTable<TData extends RowData> = ReactTable<
 
 /** A row of the `DataView` table, as passed to `renderCard` and column cells. */
 export type DataViewRow<TData extends RowData> = Row<DataViewFeatures, TData>;
+
+/** The argument of a `DataView.List` column's `cell`. Its `table` is the core table, without `state`. */
+export type DataViewCellContext<
+  TData extends RowData,
+  TValue = unknown
+> = CellContext<DataViewFeatures, TData, TValue>;
+
+/** The argument of a `DataView.List` column's `header`. Its `table` is the core table, without `state`. */
+export type DataViewHeaderContext<
+  TData extends RowData,
+  TValue = unknown
+> = HeaderContext<DataViewFeatures, TData, TValue>;
 
 export type DataViewMode = 'client' | 'server';
 
