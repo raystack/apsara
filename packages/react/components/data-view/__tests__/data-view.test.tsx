@@ -1406,15 +1406,28 @@ describe('DataView', () => {
       expect(clicks).toEqual([{ position: 1, index: 1 }]);
     });
 
-    it('re-renders only the row whose data changes', () => {
-      const { renders, rowNames, update } = renderCounted();
-      update({
-        data: mockData.map(item =>
-          item.id === 2 ? { ...item, name: 'Jane Doe' } : item
-        )
-      });
+    it('shows an item that changes in place in a new data array', () => {
+      const data = mockData.map(item => ({ ...item }));
+      const { rowNames, update } = renderCounted({ data });
+      data[1].name = 'Jane Doe';
+      update({ data: [...data] });
       expect(rowNames()).toEqual(['1 Bob Johnson', '2 Jane Doe', '3 John Doe']);
-      expect(renders).toEqual({ '1': 1, '2': 2, '3': 1 });
+    });
+
+    it('keeps the rows when the search changes in a grouped list', async () => {
+      const user = userEvent.setup();
+      const { renders, clicks, getCtx } = renderCounted({
+        defaultQuery: { group_by: ['status'] }
+      });
+      act(() =>
+        getCtx()?.updateTableQuery(query => ({ ...query, search: 'jo' }))
+      );
+      expect(screen.queryByText(/Jane Smith/)).not.toBeInTheDocument();
+      expect(renders).toEqual({ '1': 1, '2': 1, '3': 1 });
+      await user.click(
+        screen.getByRole('button', { name: 'Position of John Doe' })
+      );
+      expect(clicks).toEqual([{ position: 2, index: 0 }]);
     });
 
     it('re-renders a row whose index in data changes', async () => {

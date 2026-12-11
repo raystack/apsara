@@ -67,7 +67,7 @@ const renderName = ({ row }: DataViewCellContext<Person>) => <Text>{row.original
 
 An accessor with no matching entry in the root's `fields` is an **unmanaged display column**. `DataView.List` always renders it, it never appears in Display Properties, and it can't be filtered, sorted, or grouped. Checkboxes, row actions, and drag handles all work this way.
 
-A row re-renders when its item in `data`, its selection, its position, or a `DataView.List` prop changes. To update a row, replace its item in `data`, because a change made in place doesn't show. If your component creates `columns` during render, wrap it in `useMemo`, or every render of your component re-renders every row. To show other table state in a cell, such as the number of selected rows, render a component that reads it from `useDataView()`.
+A row re-renders when `data`, its selection, its position, or a `DataView.List` prop changes. A new `data` array re-renders every row. If your component creates `columns` during render, wrap it in `useMemo`, or every render of your component re-renders every row. To show other table state in a cell, such as the number of selected rows, render a component that reads it from `useDataView()`.
 
 ### Virtualization
 

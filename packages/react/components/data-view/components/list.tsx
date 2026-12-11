@@ -146,33 +146,8 @@ function DataViewListRowInner<TData extends RowData, TValue>({
   );
 }
 
-function isSameRow<TData extends RowData>(
-  a: DataViewRow<TData>,
-  b: DataViewRow<TData>
-) {
-  return (
-    a === b ||
-    (a.id === b.id &&
-      a.original === b.original &&
-      a.index === b.index &&
-      a.depth === b.depth &&
-      a.parentId === b.parentId)
-  );
-}
-
-function areRowPropsEqual<TData extends RowData, TValue>(
-  prev: DataViewListRowProps<TData, TValue>,
-  next: DataViewListRowProps<TData, TValue>
-) {
-  for (const key of Object.keys(next) as (keyof typeof next)[]) {
-    if (key !== 'row' && prev[key] !== next[key]) return false;
-  }
-  return isSameRow(prev.row, next.row);
-}
-
 const DataViewListRow = memo(
-  DataViewListRowInner,
-  areRowPropsEqual
+  DataViewListRowInner
 ) as unknown as typeof DataViewListRowInner & { displayName?: string };
 DataViewListRow.displayName = 'DataView.ListRow';
 
