@@ -220,7 +220,7 @@ line. Put it in a flex container, or set `display: inline-block` on it.
 - `emptyState`, `zeroState` → `<DataView.EmptyState>`, `<DataView.ZeroState>`
 - `rowHeight` → `estimatedRowHeight`
 - `groupHeaderHeight`, `overscan`, `loadMoreOffset` → removed
-- `DataTable.Content` `classNames` → `data-slot` selectors such as `data-view-list`, `data-view-list-header` and `data-view-list-row` (`table` and `body` have no match)
+- `DataTable.Content` `classNames` → `data-slot` selectors: `root` → `data-view-list`, `table` → `data-view-list-grid`, `header` → `data-view-list-header`, `body` → `data-view-list-body` and `row` → `data-view-list-row`
 - `DataTable.DisplayControls` `classNames` → removed
 - `defaultSort` is now required.
 
@@ -731,11 +731,11 @@ the first value, use the `default` prop.
 ```
 
 > A controlled prop that is `undefined` on the first render leaves the
-> component uncontrolled, and later values are ignored. Pass `null` for an
-> empty controlled value. This also applies to `ColorPicker` `value` and
-> `mode`, `CodeBlock` `value` and `collapsed`, `Command` `value`, `Menu` and
-> `ContextMenu` `open` and `inputValue`, `Sidebar` and `Sidebar.Group` `open`,
-> and `DataView` `view`.
+> component uncontrolled, and later values are ignored. Pass a value from the
+> first render, such as `false` for `open` or `''` for `inputValue`. This also
+> applies to `ColorPicker` `value` and `mode`, `CodeBlock` `value` and
+> `collapsed`, `Command` `value`, `Menu` and `ContextMenu` `open` and
+> `inputValue`, `Sidebar` and `Sidebar.Group` `open`, and `DataView` `view`.
 
 ### Change Callbacks
 
@@ -934,7 +934,7 @@ column that fills the height of its parent.
 - Wrap inline content that you place directly in `DataView`.
 - Move layout styles such as `gap` to `DataView` with `className` or `style`.
 - `DataView.Search width` → removed (it fills its parent)
-- `DataView.List` rows re-render only when their row data, selection or
+- `DataView.List` rows re-render only when `data`, their selection or their
   position changes. Cells that read other table state, such as
   `column.getIsSorted()`, don't update. Read that state in a component that
   calls `useDataView()`.
