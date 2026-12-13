@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { EmptyFilterValue } from '~/types/filters';
-import { queryToTableState, transformToDataViewQuery } from '../utils';
+import type { InternalQuery } from '../data-view.types';
+import { toColumnFiltersState, transformToDataViewQuery } from '../utils';
 import {
   getDataType,
   getFilterFn,
@@ -246,12 +247,12 @@ describe('stored date filters', () => {
 });
 
 describe('date filter with no value', () => {
-  const query = {
+  const query: InternalQuery = {
     filters: [{ name: 'when', operator: 'eq', value: undefined, _type: 'date' }]
   } as never;
 
   it('is dropped from the table state', () => {
-    expect(queryToTableState(query).columnFilters).toEqual([]);
+    expect(toColumnFiltersState(query.filters)).toEqual([]);
   });
 
   it('is dropped from the emitted query', () => {
@@ -261,12 +262,12 @@ describe('date filter with no value', () => {
 
 describe('multiselect filter with no option picked', () => {
   // `_type` is left out, as in a filter read from the `query` prop.
-  const query = {
+  const query: InternalQuery = {
     filters: [{ name: 'status', operator: 'in', value: [] }]
   } as never;
 
   it('is dropped from the table state', () => {
-    expect(queryToTableState(query).columnFilters).toEqual([]);
+    expect(toColumnFiltersState(query.filters)).toEqual([]);
   });
 
   it('is dropped from the emitted query', () => {

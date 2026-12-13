@@ -582,6 +582,22 @@ describe('DataView.Timeline', () => {
     expect(onRowClick).toHaveBeenCalledWith(orders[0]);
   });
 
+  it('re-renders a card when its selection changes', async () => {
+    const user = userEvent.setup();
+    renderTimeline({
+      renderCard: row => (
+        <input
+          type='checkbox'
+          aria-label={row.original.title}
+          checked={row.getIsSelected()}
+          onChange={event => row.toggleSelected(event.target.checked)}
+        />
+      )
+    });
+    await user.click(screen.getByRole('checkbox', { name: 'Alpha' }));
+    expect(screen.getByRole('checkbox', { name: 'Alpha' })).toBeChecked();
+  });
+
   it('gates itself on the active view when `name` is set', () => {
     const views = [
       { value: 'gantt', label: 'Timeline' },

@@ -165,6 +165,7 @@ export {
 export { CopyButton, type CopyButtonProps } from './components/copy-button';
 export {
   DataView,
+  type DataViewCellContext,
   type DataViewClearFiltersProps,
   type DataViewCustomProps,
   type DataViewDisplayAccessProps,
@@ -173,6 +174,7 @@ export {
   type DataViewField,
   type DataViewFiltersProps,
   type DataViewFilterValue,
+  type DataViewHeaderContext,
   type DataViewListColumn,
   type DataViewListProps,
   type DataViewProps,

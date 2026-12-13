@@ -11,10 +11,12 @@ export type { DataViewToolbarProps } from './components/toolbar';
 export type { DataViewZeroStateProps } from './components/zero-state';
 export { DataView } from './data-view';
 export type {
+  DataViewCellContext,
   DataViewContextType,
   DataViewField,
   DataViewFilter,
   DataViewFilterValue,
+  DataViewHeaderContext,
   DataViewListClassNames,
   DataViewListColumn,
   DataViewListProps,

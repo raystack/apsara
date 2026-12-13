@@ -57,7 +57,17 @@ const columns: DataViewListColumn<Person>[] = [
 ];
 ```
 
+To write a `cell` or `header` outside `columns`, type its argument with `DataViewCellContext` or `DataViewHeaderContext`. Its `table` has the same methods as `useDataView().table`, but no `state`.
+
+```tsx
+import type { DataViewCellContext } from "@raystack/apsara";
+
+const renderName = ({ row }: DataViewCellContext<Person>) => <Text>{row.original.name}</Text>;
+```
+
 An accessor with no matching entry in the root's `fields` is an **unmanaged display column**. `DataView.List` always renders it, it never appears in Display Properties, and it can't be filtered, sorted, or grouped. Checkboxes, row actions, and drag handles all work this way.
+
+A row re-renders when `data`, its selection, its position, or a `DataView.List` prop changes. A new `data` array re-renders every row. If your component creates `columns` during render, wrap it in `useMemo`, or every render of your component re-renders every row. To show other table state in a cell, such as the number of selected rows, render a component that reads it from `useDataView()`.
 
 ### Virtualization
 
@@ -91,6 +101,7 @@ DataView doesn't ship a selection toolbar, but the underlying TanStack table ins
 
 - **Pass `getRowId` whenever the data can change under you.** Without it, selection falls back to positional keys (`'0'`, `'1'`, and `'<group>.<index>'` inside a group section). Those keys come from the `data` array rather than the visible order, so client-side sort, filter, and search are safe, and a static dataset needs nothing. What they can't survive is the identity behind a position changing: a refetch or a server-mode sort returning rows in a new order moves the selection to whatever now sits at that index, and toggling Grouping re-keys the rows and drops it.
 - **Selection state lives on the table instance.** Read it with `table.getSelectedRowModel()`, clear it with `table.resetRowSelection()`, and mirror it outside the tree with `onRowSelectionChange` on the root.
+- **`useDataView().table` is a new object after each table state change.** Read from it during render. An effect that lists `table` as a dependency runs after every change, so it must not set table state each time it runs.
 - **The TanStack [row selection API](https://tanstack.com/table/latest/docs/framework/react/guide/row-selection) works as documented**: `row.getIsSelected()`, `row.toggleSelected()`, `row.getIsSomeSelected()`, `table.getIsAllRowsSelected()`, `getIsSomeRowsSelected()`, `toggleAllRowsSelected()`, `setRowSelection()`, `resetRowSelection()`. `getIsAllRowsSelected()` and `toggleAllRowsSelected()` work on the **filtered** rows, so select-all tracks what the user can see rather than the whole dataset. `getIsSomeRowsSelected()` also counts selected rows that the filter hides, so an indeterminate checkbox needs `getFilteredSelectedRowModel().flatRows.length > 0 && !getIsAllRowsSelected()`.
 - **Skip the two handler getters from that guide.** `row.getToggleSelectedHandler()` and `table.getToggleAllRowsSelectedHandler()` adapt a native `<input type="checkbox" onChange>` and read `event.target.checked`. Apsara's [`Checkbox`](/docs/components/checkbox) reports a boolean through `onCheckedChange`, so both getters throw. Call `toggleSelected` and `toggleAllRowsSelected` with the boolean instead.
 - **Position the bar through `FloatingActions`.** It defaults to `variant="floating"`, meaning `position: fixed` and bottom-center, so the call site needs no positioning CSS. To scope the bar to the view instead of the viewport, give an ancestor `transform`, `filter`, or `contain: paint` so it becomes the containing block. Add `padding-bottom` via `classNames.root` if rows would otherwise sit behind it.

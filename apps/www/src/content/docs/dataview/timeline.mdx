@@ -79,6 +79,8 @@ const renderCard = (row: DataViewRow<Task>, context: TimelineCardContext) => (
 );
 ```
 
+A card re-renders when its row object, its selection, its position, or its size changes. To show other table state in a card, such as the sort, render a component that reads it from `useDataView()`.
+
 ### Point markers
 
 Omit `endField` and rows render as point markers at their date: releases, incidents, audit events. The wrapper sizes to the card's content instead of a time span, and `context.end` is `null`. Because the packer can't measure content, it assumes each point card is `estimatedPointWidth` wide (default 120px) when assigning lanes. Set it to roughly your widest point card so nearby markers don't overlap in a lane.

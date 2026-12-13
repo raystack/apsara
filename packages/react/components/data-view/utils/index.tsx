@@ -1,8 +1,9 @@
 import type {
   ColumnDef,
+  ColumnFiltersState,
   FilterFn,
   RowData,
-  TableState
+  SortingState
 } from '@tanstack/react-table';
 
 import { toDayKey } from '~/shared/date-filters';
@@ -50,27 +51,27 @@ const hasFilterValue = ({ _type, value }: InternalFilter) => {
   return _type !== FilterType.multiselect;
 };
 
-export function queryToTableState(
-  query: InternalQuery
-): Partial<TableState<DataViewFeatures>> {
-  const columnFilters =
-    query.filters?.filter(hasFilterValue)?.map(data => {
+export function toColumnFiltersState(
+  filters: InternalQuery['filters']
+): ColumnFiltersState {
+  return (
+    filters?.filter(hasFilterValue).map(data => {
       const value: ColumnFilterValue =
         data._type === FilterType.date
           ? { operator: data.operator, date: data.value }
           : { operator: data.operator, value: data.value };
       return { value, id: data?.name };
-    }) || [];
+    }) ?? []
+  );
+}
 
-  const sorting = query.sort?.map(data => ({
+export function toSortingState(
+  sort: InternalQuery['sort']
+): SortingState | undefined {
+  return sort?.map(data => ({
     id: data?.name,
     desc: data?.order === SortOrders.DESC
   }));
-  return {
-    columnFilters,
-    sorting,
-    globalFilter: query.search
-  };
 }
 
 /**
